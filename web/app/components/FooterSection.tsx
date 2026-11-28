@@ -19,7 +19,6 @@ export default function FooterSection() {
             <div className="ray-footer__ambient pointer-events-none absolute inset-0" aria-hidden="true" />
 
             <div className="relative mx-auto max-w-[1600px] px-5 sm:px-9 lg:px-16">
-                {/* Brand, navigation and contact */}
                 <div className="grid gap-9 border-b border-white/10 py-9 sm:grid-cols-2 lg:grid-cols-[1.2fr_0.8fr_0.9fr_1.1fr] lg:gap-10 lg:py-12">
                     <div className="max-w-xs">
                         <Link
