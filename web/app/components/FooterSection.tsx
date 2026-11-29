@@ -15,7 +15,7 @@ export default function FooterSection() {
 
     return (
         <footer className="ray-footer relative isolate overflow-hidden bg-[#080808] text-[#f4eee8]">
-            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-[#f15a24]/70 to-transparent"/>
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-[#f15a24]/70 to-transparent" />
             <div className="ray-footer__ambient pointer-events-none absolute inset-0" aria-hidden="true" />
 
             <div className="relative mx-auto max-w-[1600px] px-5 sm:px-9 lg:px-16">
@@ -69,15 +69,15 @@ export default function FooterSection() {
                         <p className="ray-footer__label">DISCOVER</p>
 
                         <div className="mt-4 flex flex-col items-start gap-3 text-sm text-white/60">
-                            <Link className="" href="/about">
+                            <Link className="ray-footer__link" href="/about">
                                 About
                             </Link>
 
-                            <Link className="" href="/#philosophy">
+                            <Link className="ray-footer__link" href="/#philosophy">
                                 Our Philosophy
                             </Link>
 
-                            <Link className="" href="/contact">
+                            <Link className="ray-footer__link" href="/contact">
                                 Contact Us
                             </Link>
                         </div>
