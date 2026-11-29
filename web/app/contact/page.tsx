@@ -4,249 +4,224 @@ import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 
 const services = [
-  'Digital marketing',
-  'Web development',
-  'Social media management',
-  'Influencer marketing',
-  'Brand marketing',
-  'Business website',
+    'Digital marketing',
+    'Web development',
+    'Social media',
+    'Influencer marketing',
+    'Brand marketing',
+    'Business website',
 ];
 
+const inputClass =
+    'w-full bg-transparent py-4 text-sm text-[#f4eee8] outline-none placeholder:text-white/25 focus-visible:ring-0';
+
 export default function ContactPage() {
-  const [selectedService, setSelectedService] = useState('Digital marketing');
-  const [submitted, setSubmitted] = useState(false);
+    const [selectedService, setSelectedService] = useState('Digital marketing');
+    const [sent, setSent] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
 
-    const form = event.currentTarget;
-    if (!form.reportValidity()) return;
+        const data = new FormData(form);
+        const subject = encodeURIComponent(`RAYATVA / ${selectedService}`);
+        const body = encodeURIComponent(
+            `Hello RAYATVA,\n\nI'm interested in: ${selectedService}\n\nName: ${data.get('name')}\nEmail: ${data.get('email')}\nPhone: ${data.get('phone') || 'Not provided'}\n\nThe idea:\n${data.get('message')}\n\nSent from the RAYATVA website.`
+        );
 
-    const data = new FormData(form);
-    const subject = encodeURIComponent(`RAYATVA enquiry — ${selectedService}`);
-    const body = encodeURIComponent(
-      `Hello RAYATVA,\n\nI'd like to enquire about: ${selectedService}\n\nName: ${data.get('name')}\nEmail: ${data.get('email')}\nContact number: ${data.get('phone') || 'Not provided'}\nLocation: ${data.get('location') || 'Not provided'}\n\nA little about my idea:\n${data.get('message')}\n\nThank you.`
+        window.location.href = `mailto:rayatva.co@gmail.com?subject=${subject}&body=${body}`;
+        setSent(true);
+    }
+
+    return (
+        <main className="relative isolate min-h-screen overflow-hidden bg-[#080808] text-[#f4eee8] selection:bg-[#f15a24] selection:text-black">
+            {/* Atmospheric brand field */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_76%_17%,rgba(241,90,36,0.12),transparent_27%),radial-gradient(ellipse_at_8%_62%,rgba(241,90,36,0.055),transparent_32%)]"
+            />
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -z-10 opacity-[0.09] [background-image:linear-gradient(rgba(255,255,255,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:64px_64px]"
+            />
+
+            <div className="mx-auto max-w-[1600px] px-5 sm:px-9 lg:px-16">
+                {/* Minimal utility bar */}
+                <header className="flex items-center justify-between border-b border-white/10 py-5">
+                    <Link href="/" className="group inline-flex items-center gap-2 text-xs font-black tracking-[-0.04em] text-white">
+                        <span className="grid h-7 w-7 place-items-center rounded-full border border-[#f15a24]/70 text-[10px] text-[#f15a24] transition-colors group-hover:bg-[#f15a24] group-hover:text-black">R</span>
+                        RAYATVA<span className="text-[#f15a24]">.</span>
+                    </Link>
+                    
+                    <Link href="/" className="text-[10px] uppercase tracking-[0.16em] text-white/45 transition-colors hover:text-[#ff8157]">
+                        Exit <span className="ml-1 text-[#f15a24]">↗</span>
+                    </Link>
+                </header>
+
+                {/* Signature hero: oversized type + signal instrument */}
+                <section className="relative grid min-h-[650px] items-center gap-8 py-16 sm:min-h-[720px] sm:py-20 lg:min-h-[760px] lg:grid-cols-[1.25fr_0.75fr] lg:py-24">
+                    <div className="relative z-10">
+                        <p className="mb-8 flex items-center gap-3 text-[9px] font-semibold uppercase tracking-[0.35em] text-[#f15a24] sm:text-[10px]">
+                            <span className="h-px w-8 bg-[#f15a24]" />
+                            THE FIRST MOVE IS YOURS / 01
+                        </p>
+
+                        <h1 className="text-[clamp(4rem,11.5vw,11.5rem)] font-semibold uppercase leading-[0.76] tracking-[-0.095em]">
+                            <span className="block text-white">Let&apos;s</span>
+                            <span className="block text-white/25">make</span>
+                            <span className="block text-[#f15a24]">contact<span className="text-white/80">.</span></span>
+                        </h1>
+
+                        <div className="mt-10 flex max-w-xl flex-col gap-5 border-l border-[#f15a24]/50 pl-5 sm:mt-12 sm:flex-row sm:items-end sm:gap-10">
+                            <p className="max-w-sm text-sm leading-7 text-white/55 sm:text-base">
+                                An idea, a challenge, a big plan — whatever brought you here, this is where it starts taking shape.
+                            </p>
+                            <a href="#transmission" className="group inline-flex shrink-0 items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white">
+                                Start a conversation
+                                <span className="grid h-9 w-9 place-items-center rounded-full border border-[#f15a24]/50 text-[#f15a24] transition-all group-hover:translate-y-1 group-hover:bg-[#f15a24] group-hover:text-black">↓</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    {/* Animated signal dial — decorative, not a generic illustration */}
+                    <div className="relative mx-auto flex aspect-square w-full max-w-[440px] items-center justify-center lg:mr-0">
+                        <div className="absolute inset-[5%] rounded-full border border-white/[0.08]" />
+                        <div className="absolute inset-[15%] rounded-full border border-dashed border-white/[0.13]" />
+                        <div className="absolute inset-[27%] rounded-full border border-[#f15a24]/25" />
+                        <div className="absolute inset-[38%] rounded-full bg-[radial-gradient(circle,rgba(241,90,36,0.19),rgba(241,90,36,0.035)_55%,transparent_72%)] blur-xl" />
+
+                        <div className="absolute inset-[15%] animate-[spin_28s_linear_infinite] rounded-full">
+                            <span className="absolute left-1/2 top-0 h-2 w-2 -translate-x-1/2 rounded-full bg-[#f15a24] shadow-[0_0_22px_5px_rgba(241,90,36,0.55)]" />
+                            <span className="absolute bottom-[8%] right-[9%] h-1.5 w-1.5 rounded-full bg-white/70" />
+                        </div>
+
+                        <div className="absolute inset-[27%] animate-[spin_18s_linear_infinite_reverse] rounded-full border border-transparent border-t-[#f15a24]/70">
+                            <span className="absolute right-[5%] top-[16%] h-1.5 w-1.5 rounded-full bg-[#ff9975]" />
+                        </div>
+
+                        <div className="relative flex flex-col items-center text-center">
+                            <span className="font-mono text-[9px] tracking-[0.35em] text-white/35">SIGNAL DETECTED</span>
+                            <span className="my-2 text-5xl font-light tracking-[-0.09em] text-white sm:text-6xl">R<span className="text-[#f15a24]">/</span>01</span>
+                            <span className="text-[8px] uppercase tracking-[0.3em] text-white/35">Ideas become action</span>
+                        </div>
+
+                        <span className="absolute left-[4%] top-[31%] font-mono text-[8px] tracking-[0.2em] text-white/25">LAT. 00°</span>
+                        <span className="absolute bottom-[20%] right-[0%] font-mono text-[8px] tracking-[0.2em] text-white/25">RVT—001</span>
+                        <span className="absolute bottom-[5%] left-1/2 -translate-x-1/2 whitespace-nowrap text-[8px] uppercase tracking-[0.3em] text-white/30">A new direction starts here</span>
+                    </div>
+
+                    <div className="absolute bottom-0 left-0 right-0 flex items-center justify-between border-t border-white/10 pt-4 text-[8px] uppercase tracking-[0.22em] text-white/30">
+                        <span>01 — 03 / INITIATE</span>
+                        <span className="hidden sm:block">No scripts. Just real conversations.</span>
+                        <span>SCROLL TO CONNECT ↓</span>
+                    </div>
+                </section>
+
+                {/* Transmission form: editorial rows, not a floating generic card */}
+                <section id="transmission" className="scroll-mt-8 border-t border-white/15 pb-20 pt-12 sm:pb-28 sm:pt-16 lg:pt-20">
+                    <div className="grid gap-10 lg:grid-cols-[0.65fr_1.35fr] lg:gap-20">
+                        <div className="lg:sticky lg:top-10 lg:self-start">
+                            <p className="text-[9px] font-bold uppercase tracking-[0.3em] text-[#f15a24]">02 / TRANSMISSION</p>
+                            <h2 className="mt-5 text-4xl font-medium uppercase leading-[0.92] tracking-[-0.075em] sm:text-5xl">
+                                Give the<br /><span className="text-white/30">idea a</span><br /><span className="text-[#f15a24]">starting point.</span>
+                            </h2>
+                            <p className="mt-6 max-w-xs text-xs leading-6 text-white/45">
+                                A few details are all we need. Tell us where you want to go — we&apos;ll help you explore the way forward.
+                            </p>
+
+                            <div className="mt-10 space-y-5 border-t border-white/10 pt-5">
+                                <a href="mailto:rayatva.co@gmail.com" className="group flex items-center justify-between gap-3 text-xs text-white/65 transition-colors hover:text-[#ff8157]">
+                                    <span><span className="mb-1 block text-[8px] uppercase tracking-[0.24em] text-white/30">DIRECT LINE</span>rayatva.co@gmail.com</span>
+                                    <span className="text-[#f15a24] transition-transform group-hover:translate-x-1">↗</span>
+                                </a>
+                                <a href="https://www.instagram.com/rayatva/" target="_blank" rel="noreferrer" className="group flex items-center justify-between gap-3 text-xs text-white/65 transition-colors hover:text-[#ff8157]">
+                                    <span><span className="mb-1 block text-[8px] uppercase tracking-[0.24em] text-white/30">ELSEWHERE</span>@rayatva on Instagram</span>
+                                    <span className="text-[#f15a24] transition-transform group-hover:translate-x-1">↗</span>
+                                </a>
+                            </div>
+                        </div>
+
+                        <form onSubmit={handleSubmit} className="min-w-0">
+                            <div className="flex items-center justify-between border-b border-white/15 pb-4">
+                                <p className="text-[9px] font-bold uppercase tracking-[0.25em] text-white/45">SELECT YOUR DIRECTION</p>
+                                <span className="font-mono text-[9px] text-white/25">01 / SERVICE</span>
+                            </div>
+
+                            <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                {services.map((service, index) => {
+                                    const active = selectedService === service;
+                                    return (
+                                        <button
+                                            key={service}
+                                            type="button"
+                                            aria-pressed={active}
+                                            onClick={() => setSelectedService(service)}
+                                            className={`group flex min-h-[76px] min-w-0 flex-col items-start justify-between border p-3 text-left transition-all cursor-pointer duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f15a24] sm:min-h-[88px] sm:p-4 ${active
+                                                    ? 'border-[#f15a24]/70 bg-[#f15a24]/[0.09] text-white'
+                                                    : 'border-white/10 bg-white/[0.015] text-white/50 hover:border-white/30 hover:text-white/85'
+                                                }`}
+                                        >
+                                            <span className={`font-mono text-[8px] ${active ? 'text-[#f15a24]' : 'text-white/25'}`}>0{index + 1}</span>
+                                            <span className="text-[10px] leading-4 sm:text-xs">{service}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            <div className="mt-12 flex items-center justify-between border-b border-white/15 pb-4">
+                                <p className="text-[9px] font-bold uppercase tracking-[0.25em] text-white/45">TELL US WHO&apos;S REACHING OUT</p>
+                                <span className="font-mono text-[9px] text-white/25">02 / YOU</span>
+                            </div>
+
+                            <div className="mt-2 grid gap-x-8 sm:grid-cols-2">
+                                <label className="block border-b border-white/15 py-2 focus-within:border-[#f15a24]">
+                                    <span className="text-[8px] uppercase tracking-[0.22em] text-white/35">YOUR NAME <i className="text-[#f15a24] not-italic">*</i></span>
+                                    <input name="name" required autoComplete="name" placeholder="Name" className={inputClass} />
+                                </label>
+                                <label className="block border-b border-white/15 py-2 focus-within:border-[#f15a24]">
+                                    <span className="text-[8px] uppercase tracking-[0.22em] text-white/35">EMAIL ADDRESS <i className="text-[#f15a24] not-italic">*</i></span>
+                                    <input name="email" type="email" required autoComplete="email" placeholder="you@example.com" className={inputClass} />
+                                </label>
+                                <label className="block border-b border-white/15 py-2 focus-within:border-[#f15a24]">
+                                    <span className="text-[8px] uppercase tracking-[0.22em] text-white/35">PHONE / WHATSAPP</span>
+                                    <input name="phone" type="tel" autoComplete="tel" placeholder="Optional" className={inputClass} />
+                                </label>
+                                <label className="block border-b border-white/15 py-2 focus-within:border-[#f15a24]">
+                                    <span className="text-[8px] uppercase tracking-[0.22em] text-white/35">WHAT ARE YOU ENVISIONING? <i className="text-[#f15a24] not-italic">*</i></span>
+                                    <input name="message" required placeholder="Give us the short version" className={inputClass} />
+                                </label>
+                            </div>
+
+                            <div className="mt-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                                <p className="max-w-[260px] text-[9px] leading-5 text-white/30">
+                                    By sending this, you&apos;re opening a conversation — not making a commitment.
+                                </p>
+                                <button
+                                    type="submit"
+                                    className="group inline-flex min-h-14 w-full items-center justify-between gap-8 bg-[#f15a24] px-6 text-left text-[10px] font-bold uppercase tracking-[0.18em] text-[#080808] transition-all hover:bg-[#ff8055] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f15a24] sm:w-auto sm:min-w-[230px]"
+                                >
+                                    <span>Transmit enquiry</span>
+                                    <span className="text-lg transition-transform group-hover:translate-x-1">↗</span>
+                                </button>
+                            </div>
+
+                            {sent && (
+                                <p role="status" className="mt-5 border-l border-[#f15a24] pl-3 text-xs leading-5 text-[#ff9975]">
+                                    Your email app should open with the enquiry details ready. If it doesn&apos;t, write to rayatva.co@gmail.com.
+                                </p>
+                            )}
+                        </form>
+                    </div>
+                </section>
+
+                {/* Closing brand signature */}
+                <footer className="flex flex-col gap-4 border-t border-white/10 py-6 text-[8px] uppercase tracking-[0.2em] text-white/30 sm:flex-row sm:items-center sm:justify-between">
+                    <span>RAYATVA / MULTI-DIMENSIONAL GROWTH</span>
+                    <Link href="/" className="transition-colors hover:text-[#ff8157]">Return to the beginning ↑</Link>
+                    <span>03 / CONNECTION ESTABLISHED?</span>
+                </footer>
+            </div>
+        </main>
     );
-
-    window.location.href = `mailto:rayatva.co@gmail.com?subject=${subject}&body=${body}`;
-    setSubmitted(true);
-  }
-
-  return (
-    <main className="relative isolate min-h-screen overflow-hidden bg-[#080808] text-[#f4eee8]">
-      {/* Atmospheric background */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_18%_25%,rgba(241,90,36,0.09),transparent_34%),radial-gradient(ellipse_at_88%_72%,rgba(241,90,36,0.055),transparent_30%)]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 opacity-[0.11] [background-image:linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:76px_76px] [mask-image:linear-gradient(to_bottom,transparent,black_12%,black_88%,transparent)]"
-      />
-
-      <div className="mx-auto max-w-[1600px] px-5 pb-16 pt-28 sm:px-9 sm:pb-20 sm:pt-32 lg:px-16 lg:pb-24 lg:pt-36">
-        {/* Page marker */}
-        <div className="mb-12 flex items-center justify-between gap-4 sm:mb-16">
-          <p className="flex items-center gap-3 text-[9px] font-semibold uppercase tracking-[0.34em] text-[#f15a24] sm:text-[10px]">
-            <span className="h-px w-7 bg-[#f15a24]" />
-            RAYATVA / CONTACT
-          </p>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 text-[11px] text-white/50 transition-colors hover:text-[#ff8157] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f15a24]"
-          >
-            <span aria-hidden="true">←</span> Back to home
-          </Link>
-        </div>
-
-        <section className="grid gap-14 lg:grid-cols-[0.92fr_1.08fr] lg:gap-20">
-          {/* Editorial introduction */}
-          <div className="flex flex-col justify-between">
-            <div>
-              <p className="mb-6 text-[10px] uppercase tracking-[0.32em] text-white/35">
-                Every meaningful thing starts somewhere.
-              </p>
-
-              <h1 className="max-w-[760px] text-[clamp(3.6rem,8vw,8.4rem)] font-semibold uppercase leading-[0.82] tracking-[-0.085em]">
-                Have an
-                <br />
-                <span className="text-white/35">idea?</span>
-                <br />
-                <span className="text-[#f15a24]">Let&apos;s make</span>
-                <br />
-                it matter.
-              </h1>
-
-              <p className="mt-8 max-w-md text-sm font-light leading-7 text-white/55 sm:text-base sm:leading-8">
-                Tell us what you&apos;re imagining, building or working towards.
-                We&apos;ll take it from there — one conversation at a time.
-              </p>
-            </div>
-
-            {/* Direct contact links */}
-            <div className="mt-14 grid gap-5 border-t border-white/10 pt-6 sm:grid-cols-2 lg:mt-20 lg:grid-cols-1">
-              <a
-                href="mailto:rayatva.co@gmail.com"
-                className="group flex min-w-0 items-center gap-3"
-              >
-                <span className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full border border-[#f15a24]/30 bg-[#f15a24]/[0.06] text-[#ff8157] transition-colors group-hover:bg-[#f15a24]/15">
-                  <svg viewBox="0 0 24 24" fill="none" className="h-[17px] w-[17px]" stroke="currentColor" strokeWidth="1.5">
-                    <rect x="3.5" y="5" width="17" height="14" rx="2" />
-                    <path d="m4.5 7 7.5 6 7.5-6" />
-                  </svg>
-                </span>
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="text-[9px] font-bold tracking-[0.22em] text-white/40">WRITE TO US</span>
-                  <span className="break-all text-xs text-white/80 transition-colors group-hover:text-[#ff8157]">rayatva.co@gmail.com</span>
-                </span>
-                <span className="ml-auto text-[#f15a24] transition-transform group-hover:translate-x-1" aria-hidden="true">↗</span>
-              </a>
-
-              <a
-                href="https://www.instagram.com/rayatva/"
-                target="_blank"
-                rel="noreferrer"
-                className="group flex min-w-0 items-center gap-3"
-              >
-                <span className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-full border border-[#f15a24]/30 bg-[#f15a24]/[0.06] text-[#ff8157] transition-colors group-hover:bg-[#f15a24]/15">
-                  <svg viewBox="0 0 24 24" fill="none" className="h-[17px] w-[17px]" stroke="currentColor" strokeWidth="1.5">
-                    <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
-                    <circle cx="12" cy="12" r="3.7" />
-                    <circle cx="17.6" cy="6.7" r=".8" fill="currentColor" stroke="none" />
-                  </svg>
-                </span>
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="text-[9px] font-bold tracking-[0.22em] text-white/40">FOLLOW THE JOURNEY</span>
-                  <span className="text-xs text-white/80 transition-colors group-hover:text-[#ff8157]">@rayatva</span>
-                </span>
-                <span className="ml-auto text-[#f15a24] transition-transform group-hover:translate-x-1" aria-hidden="true">↗</span>
-              </a>
-            </div>
-          </div>
-
-          {/* Enquiry form */}
-          <div className="relative overflow-hidden border border-white/[0.12] bg-[linear-gradient(145deg,rgba(255,255,255,0.055),rgba(255,255,255,0.018))] p-[clamp(22px,4vw,42px)] shadow-[0_28px_100px_rgba(0,0,0,0.24)] before:absolute before:left-0 before:top-0 before:h-px before:w-[34%] before:bg-gradient-to-r before:from-[#f15a24] before:to-transparent">
-            <div className="mb-8 flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[9px] font-bold tracking-[0.22em] text-white/40">LET&apos;S START A CONVERSATION</p>
-                <h2 className="mt-3 text-2xl font-medium tracking-[-0.045em] text-white sm:text-3xl">
-                  Tell us a little about it.
-                </h2>
-              </div>
-              <span className="hidden font-mono text-[10px] text-white/25 sm:block">FORM / 01</span>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-7">
-              <fieldset>
-                <legend className="text-[9px] font-bold tracking-[0.22em] text-white/45">
-                  WHAT CAN WE HELP YOU WITH?
-                </legend>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {services.map((service) => {
-                    const active = selectedService === service;
-                    return (
-                      <button
-                        key={service}
-                        type="button"
-                        onClick={() => setSelectedService(service)}
-                        aria-pressed={active}
-                        className={`cursor-pointer rounded-full border px-3 py-[10px] text-[10px] leading-none transition-all duration-200 hover:-translate-y-px hover:border-[#f15a24]/60 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#f15a24] sm:text-[11px] ${
-                          active
-                            ? 'border-[#f15a24]/75 bg-[#f15a24]/[0.13] text-[#ff9975]'
-                            : 'border-white/[0.13] text-white/60'
-                        }`}
-                      >
-                        {service}
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
-
-              <div className="grid gap-5 sm:grid-cols-2">
-                <label className="flex min-w-0 flex-col gap-[11px]">
-                  <span className="text-[9px] font-bold tracking-[0.22em] text-white/45">YOUR NAME <i className="text-[#f15a24] not-italic">*</i></span>
-                  <input
-                    name="name"
-                    type="text"
-                    autoComplete="name"
-                    placeholder="How should we call you?"
-                    required
-                    className="w-full min-w-0 border-0 border-b border-white/[0.17] bg-transparent pb-[13px] text-[13px] text-[#f4eee8] outline-none transition-colors placeholder:text-white/25 focus:border-[#f15a24]"
-                  />
-                </label>
-                <label className="flex min-w-0 flex-col gap-[11px]">
-                  <span className="text-[9px] font-bold tracking-[0.22em] text-white/45">EMAIL ADDRESS <i className="text-[#f15a24] not-italic">*</i></span>
-                  <input
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="you@example.com"
-                    required
-                    className="w-full min-w-0 border-0 border-b border-white/[0.17] bg-transparent pb-[13px] text-[13px] text-[#f4eee8] outline-none transition-colors placeholder:text-white/25 focus:border-[#f15a24]"
-                  />
-                </label>
-                <label className="flex min-w-0 flex-col gap-[11px]">
-                  <span className="text-[9px] font-bold tracking-[0.22em] text-white/45">CONTACT NUMBER</span>
-                  <input
-                    name="phone"
-                    type="tel"
-                    autoComplete="tel"
-                    placeholder="+91 ..."
-                    className="w-full min-w-0 border-0 border-b border-white/[0.17] bg-transparent pb-[13px] text-[13px] text-[#f4eee8] outline-none transition-colors placeholder:text-white/25 focus:border-[#f15a24]"
-                  />
-                </label>
-                <label className="flex min-w-0 flex-col gap-[11px]">
-                  <span className="text-[9px] font-bold tracking-[0.22em] text-white/45">YOUR LOCATION</span>
-                  <input
-                    name="location"
-                    type="text"
-                    autoComplete="address-level2"
-                    placeholder="City / Country"
-                    className="w-full min-w-0 border-0 border-b border-white/[0.17] bg-transparent pb-[13px] text-[13px] text-[#f4eee8] outline-none transition-colors placeholder:text-white/25 focus:border-[#f15a24]"
-                  />
-                </label>
-              </div>
-
-              <label className="flex min-w-0 flex-col gap-[11px]">
-                <span className="text-[9px] font-bold tracking-[0.22em] text-white/45">
-                  TELL US ABOUT YOUR IDEA <i className="text-[#f15a24] not-italic">*</i>
-                </span>
-                <textarea
-                  name="message"
-                  rows={4}
-                  placeholder="A little context helps us understand what you’re looking to create..."
-                  required
-                  className="w-full min-w-0 resize-y border-0 border-b border-white/[0.17] bg-transparent pb-[13px] text-[13px] text-[#f4eee8] outline-none transition-colors placeholder:text-white/25 focus:border-[#f15a24]"
-                />
-              </label>
-
-              <div className="flex flex-col gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
-                <p className="max-w-[250px] text-[10px] leading-5 text-white/35">
-                  Your details are used only to respond to this enquiry.
-                </p>
-                <button
-                  type="submit"
-                  className="inline-flex min-h-12 items-center justify-center gap-7 rounded-full border border-[#f15a24] bg-[#f15a24] px-[21px] text-[11px] font-bold text-[#090909] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#ff7848] hover:shadow-[0_10px_32px_rgba(241,90,36,0.2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ff8157]"
-                >
-                  Send your enquiry <span aria-hidden="true">↗</span>
-                </button>
-              </div>
-
-              {submitted && (
-                <p role="status" className="text-xs leading-5 text-[#ff9a76]">
-                  Your email app should open with your enquiry ready to send. If it doesn&apos;t, email rayatva.co@gmail.com.
-                </p>
-              )}
-            </form>
-          </div>
-        </section>
-
-        <div className="mt-12 flex flex-wrap justify-between gap-3 border-t border-white/10 pt-4 text-[8px] font-semibold tracking-[0.2em] text-white/30 sm:mt-[70px]">
-          <span>RAYATVA / MULTI-DIMENSIONAL GROWTH</span>
-          <span>GOOD THINGS BEGIN WITH A CONVERSATION <b className="text-[11px] text-[#f15a24]">✳</b></span>
-        </div>
-      </div>
-    </main>
-  );
 }
