@@ -1,13 +1,15 @@
 {
-  "name": "backend",
+  "name": "rayatva-backend",
   "version": "1.0.0",
-  "description": "Rayatva-Backend",
-  "license": "ISC",
-  "author": "hkhlifo",
+  "private": true,
+  "description": "RAYATVA REST API",
   "type": "module",
-  "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "cors": "^2.8.6",
