@@ -7,10 +7,28 @@ const server = app.listen(env.PORT, () => {
   );
 });
 
+server.on("error", (error) => {
+  console.error("Server failed to start:", error);
+  process.exit(1);
+});
+
+let shuttingDown = false;
+
 function shutdown(signal: string) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+
   console.log(`${signal} received. Shutting down server...`);
 
+  const forceExitTimer = setTimeout(() => {
+    console.error("Forced shutdown after timeout.");
+    process.exit(1);
+  }, 10_000);
+  forceExitTimer.unref();
+
   server.close((error) => {
+    clearTimeout(forceExitTimer);
+
     if (error) {
       console.error("Error during server shutdown:", error);
       process.exit(1);
@@ -21,5 +39,5 @@ function shutdown(signal: string) {
   });
 }
 
-process.on("SIGTERM", () => shutdown("SIGTERM"));
-process.on("SIGINT", () => shutdown("SIGINT"));
+process.once("SIGTERM", () => shutdown("SIGTERM"));
+process.once("SIGINT", () => shutdown("SIGINT"));

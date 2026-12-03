@@ -20,9 +20,36 @@ describe("RAYATVA API", () => {
     const response = await request(app).get("/api/v1/unknown");
 
     expect(response.status).toBe(404);
-    expect(response.body).toEqual({
-      success: false,
-      message: "Route not found: GET /api/v1/unknown"
-    });
+    expect(response.body.success).toBe(false);
+    expect(response.body.message).toBe(
+      "Route not found: GET /api/v1/unknown"
+    );
+  });
+
+  it("creates and exposes a request ID", async () => {
+    const response = await request(app)
+      .get("/api/v1/health")
+      .set("X-Request-ID", "test-request-id");
+
+    expect(response.headers["x-request-id"]).toBe("test-request-id");
+  });
+
+  it("allows a configured frontend origin", async () => {
+    const response = await request(app)
+      .get("/api/v1/health")
+      .set("Origin", "http://localhost:3000");
+
+    expect(response.status).toBe(200);
+    expect(response.headers["access-control-allow-origin"]).toBe(
+      "http://localhost:3000"
+    );
+  });
+
+  it("rejects an unconfigured frontend origin", async () => {
+    const response = await request(app)
+      .get("/api/v1/health")
+      .set("Origin", "https://unapproved.example.com");
+
+    expect(response.status).toBe(500);
   });
 });

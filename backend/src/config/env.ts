@@ -5,19 +5,26 @@ const envSchema = z.object({
   NODE_ENV: z
     .enum(["development", "production", "test"])
     .default("development"),
-  PORT: z.coerce.number().int().positive().default(5000),
+  PORT: z.coerce.number().int().min(1).max(65535).default(5000),
   FRONTEND_URL: z
     .string()
-    .url()
+    .trim()
     .default("http://localhost:3000")
+    .transform((value) =>
+      value
+        .split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean)
+    )
+    .pipe(z.array(z.string().url()).min(1))
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
 
 if (!parsedEnv.success) {
-  console.error("Invalid environment configuration:");
-  console.error(parsedEnv.error.flatten().fieldErrors);
-  process.exit(1);
+  throw new Error(
+    `Invalid environment configuration: ${JSON.stringify(parsedEnv.error.flatten().fieldErrors)}`
+  );
 }
 
 export const env = parsedEnv.data;

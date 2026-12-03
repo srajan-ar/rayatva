@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -11,14 +12,40 @@ import { errorHandler } from "./middleware/error.middleware.js";
 
 const app = express();
 
+app.disable("x-powered-by");
+app.set("trust proxy", env.NODE_ENV === "production" ? 1 : false);
+
 app.use(helmet());
-app.use(pinoHttp());
+
+if (env.NODE_ENV !== "test") {
+  app.use(
+    pinoHttp({
+      genReqId: (req) =>
+        req.headers["x-request-id"]?.toString() || randomUUID()
+    })
+  );
+}
+
+app.use((req, res, next) => {
+  const requestId = req.headers["x-request-id"]?.toString() || randomUUID();
+  res.locals.requestId = requestId;
+  res.setHeader("x-request-id", requestId);
+  next();
+});
 
 app.use(
   cors({
-    origin: env.FRONTEND_URL,
+    origin(origin, callback) {
+      if (!origin || env.FRONTEND_URL.includes(origin)) {
+        callback(null, true);
+        return;
+      }
+
+      callback(new Error("Origin is not allowed by CORS"));
+    },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization"]
+    allowedHeaders: ["Content-Type", "Authorization", "X-Request-ID"],
+    exposedHeaders: ["X-Request-ID"]
   })
 );
 

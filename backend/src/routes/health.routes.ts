@@ -9,7 +9,9 @@ router.get("/", (_req, res) => {
     data: {
       service: "rayatva-backend",
       status: "healthy",
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
+      uptimeSeconds: Math.floor(process.uptime()),
+      environment: process.env.NODE_ENV || "development"
     }
   });
 });
