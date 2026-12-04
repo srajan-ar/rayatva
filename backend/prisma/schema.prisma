@@ -11,3 +11,33 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum EnquiryService {
+  DIGITAL_MARKETING
+  WEB_DEVELOPMENT
+  SOCIAL_MEDIA
+  INFLUENCER_MARKETING
+  BRAND_MARKETING
+  BUSINESS_WEBSITE
+}
+
+enum EnquiryStatus {
+  NEW
+  CONTACTED
+  CLOSED
+}
+
+model Enquiry {
+  id        String         @id @default(cuid())
+  service   EnquiryService
+  name      String         @db.VarChar(100)
+  email     String         @db.VarChar(254)
+  phone     String?        @db.VarChar(32)
+  message   String         @db.Text
+  status    EnquiryStatus  @default(NEW)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+}
