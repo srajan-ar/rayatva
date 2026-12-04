@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import request from "supertest";
+
+vi.mock("./database/prisma.js", () => ({
+  checkDatabaseConnection: vi.fn().mockResolvedValue(false),
+}));
+
 import app from "./app.js";
 
 describe("RAYATVA API", () => {
@@ -60,7 +65,7 @@ describe("RAYATVA API", () => {
     expect(response.body.data.status).toBe("healthy");
   });
 
-  it("reports database not ready when no database URL is configured", async () => {
+  it("reports database not ready when the database is unavailable", async () => {
     const response = await request(app).get("/api/v1/health/ready");
 
     expect(response.status).toBe(503);
