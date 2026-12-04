@@ -18,17 +18,21 @@ const envSchema = z.object({
     )
     .pipe(z.array(z.string().url()).min(1)),
   DATABASE_URL: z
-    .string()
-    .trim()
-    .optional()
+    .preprocess(
+      (value) =>
+        typeof value === "string" && value.trim() === "" ? undefined : value,
+      z.string().trim().optional()
+    )
     .refine(
       (value) => value === undefined || /^postgres(?:ql)?:\/\//i.test(value),
       "DATABASE_URL must be a PostgreSQL connection string"
     ),
   DIRECT_URL: z
-    .string()
-    .trim()
-    .optional()
+    .preprocess(
+      (value) =>
+        typeof value === "string" && value.trim() === "" ? undefined : value,
+      z.string().trim().optional()
+    )
     .refine(
       (value) => value === undefined || /^postgres(?:ql)?:\/\//i.test(value),
       "DIRECT_URL must be a PostgreSQL connection string"

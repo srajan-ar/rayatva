@@ -52,4 +52,19 @@ describe("RAYATVA API", () => {
 
     expect(response.status).toBe(500);
   });
+
+  it("keeps liveness independent of database configuration", async () => {
+    const response = await request(app).get("/api/v1/health");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.status).toBe("healthy");
+  });
+
+  it("reports database not ready when no database URL is configured", async () => {
+    const response = await request(app).get("/api/v1/health/ready");
+
+    expect(response.status).toBe(503);
+    expect(response.body.success).toBe(false);
+    expect(response.body.data.database).toBe("unhealthy");
+  });
 });
