@@ -17,21 +17,60 @@ const inputClass =
 
 export default function ContactPage() {
     const [selectedService, setSelectedService] = useState('Digital marketing');
-    const [sent, setSent] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [successMessage, setSuccessMessage] = useState('');
+    const [errorMessage, setErrorMessage] = useState('');
 
-    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const form = event.currentTarget;
-        if (!form.reportValidity()) return;
+        if (!form.reportValidity() || submitting) return;
 
         const data = new FormData(form);
-        const subject = encodeURIComponent(`RAYATVA / ${selectedService}`);
-        const body = encodeURIComponent(
-            `Hello RAYATVA,\n\nI'm interested in: ${selectedService}\n\nName: ${data.get('name')}\nEmail: ${data.get('email')}\nPhone: ${data.get('phone') || 'Not provided'}\n\nThe idea:\n${data.get('message')}\n\nSent from the RAYATVA website.`
-        );
+        const serviceMap: Record<string, string> = {
+            'Digital marketing': 'DIGITAL_MARKETING',
+            'Web development': 'WEB_DEVELOPMENT',
+            'Social media': 'SOCIAL_MEDIA',
+            'Influencer marketing': 'INFLUENCER_MARKETING',
+            'Brand marketing': 'BRAND_MARKETING',
+            'Business website': 'BUSINESS_WEBSITE',
+        };
 
-        window.location.href = `mailto:rayatva.co@gmail.com?subject=${subject}&body=${body}`;
-        setSent(true);
+        setSubmitting(true);
+        setSuccessMessage('');
+        setErrorMessage('');
+
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+            const response = await fetch(`${apiUrl}/api/v1/enquiries`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    service: serviceMap[selectedService],
+                    name: data.get('name'),
+                    email: data.get('email'),
+                    phone: data.get('phone') || '',
+                    message: data.get('message'),
+                }),
+            });
+
+            const result = await response.json();
+            if (!response.ok) {
+                throw new Error(result.message || 'Unable to submit your enquiry.');
+            }
+
+            form.reset();
+            setSelectedService('Digital marketing');
+            setSuccessMessage('Your enquiry was submitted successfully. RAYATVA will be in touch.');
+        } catch (error) {
+            setErrorMessage(
+                error instanceof Error
+                    ? error.message
+                    : 'Unable to submit your enquiry. Please try again.'
+            );
+        } finally {
+            setSubmitting(false);
+        }
     }
 
     return (
@@ -199,16 +238,22 @@ export default function ContactPage() {
                                 </p>
                                 <button
                                     type="submit"
-                                    className="group inline-flex min-h-14 w-full items-center justify-between gap-8 bg-[#f15a24] px-6 text-left text-[10px] font-bold uppercase tracking-[0.18em] text-[#080808] transition-all hover:bg-[#ff8055] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f15a24] sm:w-auto sm:min-w-[230px]"
+                                    disabled={submitting}
+                                    className="group inline-flex min-h-14 w-full items-center justify-between gap-8 bg-[#f15a24] px-6 text-left text-[10px] font-bold uppercase tracking-[0.18em] text-[#080808] transition-all hover:bg-[#ff8055] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f15a24] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[230px]"
                                 >
-                                    <span>Transmit enquiry</span>
+                                    <span>{submitting ? 'Transmitting…' : 'Transmit enquiry'}</span>
                                     <span className="text-lg transition-transform group-hover:translate-x-1">↗</span>
                                 </button>
                             </div>
 
-                            {sent && (
+                            {successMessage && (
                                 <p role="status" className="mt-5 border-l border-[#f15a24] pl-3 text-xs leading-5 text-[#ff9975]">
-                                    Your email app should open with the enquiry details ready. If it doesn&apos;t, write to rayatva.co@gmail.com.
+                                    {successMessage}
+                                </p>
+                            )}
+                            {errorMessage && (
+                                <p role="alert" className="mt-5 border-l border-red-500 pl-3 text-xs leading-5 text-red-500">
+                                    {errorMessage}
                                 </p>
                             )}
                         </form>
