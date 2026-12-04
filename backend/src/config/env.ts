@@ -16,7 +16,31 @@ const envSchema = z.object({
         .map((origin) => origin.trim())
         .filter(Boolean)
     )
-    .pipe(z.array(z.string().url()).min(1))
+    .pipe(z.array(z.string().url()).min(1)),
+  DATABASE_URL: z
+    .string()
+    .trim()
+    .optional()
+    .refine(
+      (value) => value === undefined || /^postgres(?:ql)?:\/\//i.test(value),
+      "DATABASE_URL must be a PostgreSQL connection string"
+    ),
+  DIRECT_URL: z
+    .string()
+    .trim()
+    .optional()
+    .refine(
+      (value) => value === undefined || /^postgres(?:ql)?:\/\//i.test(value),
+      "DIRECT_URL must be a PostgreSQL connection string"
+    )
+}).superRefine((value, context) => {
+  if (value.NODE_ENV === "production" && !value.DATABASE_URL) {
+    context.addIssue({
+      code: "custom",
+      path: ["DATABASE_URL"],
+      message: "DATABASE_URL is required in production"
+    });
+  }
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
