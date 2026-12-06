@@ -43,3 +43,13 @@ See `docs/api.md` for request and response contracts.
 - Configure proxy trust only for a known reverse-proxy deployment.
 - Configure enquiry-specific and general API rate limits.
 - Personal form content must not be included in logs.
+
+## Deployment
+
+- Build with `npm run build`.
+- Start with `npm start`.
+- Use `GET /api/v1/health` for process liveness.
+- Use `GET /api/v1/health/ready` for database readiness.
+- Configure `PORT`, `FRONTEND_URL`, `DATABASE_URL`, and production proxy/rate-limit values at the hosting platform.
+- Run `npm run check` before deployment.
+- Apply migrations separately after the migration target is verified.
