@@ -22,13 +22,16 @@ describe("RAYATVA API", () => {
   });
 
   it("returns a structured response for unknown routes", async () => {
-    const response = await request(app).get("/api/v1/unknown");
+    const response = await request(app)
+      .get("/api/v1/unknown")
+      .set("X-Request-ID", "not-found-request-id");
 
     expect(response.status).toBe(404);
     expect(response.body.success).toBe(false);
     expect(response.body.message).toBe(
       "Route not found: GET /api/v1/unknown"
     );
+    expect(response.body.requestId).toBe("not-found-request-id");
   });
 
   it("creates and exposes a request ID", async () => {
@@ -55,7 +58,7 @@ describe("RAYATVA API", () => {
       .get("/api/v1/health")
       .set("Origin", "https://unapproved.example.com");
 
-    expect(response.status).toBe(500);
+    expect(response.status).toBe(403);
   });
 
   it("keeps liveness independent of database configuration", async () => {

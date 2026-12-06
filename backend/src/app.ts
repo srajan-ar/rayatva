@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -10,6 +9,8 @@ import healthRoutes from "./routes/health.routes.js";
 import enquiryRoutes from "./routes/enquiry.routes.js";
 import { notFoundHandler } from "./middleware/not-found.middleware.js";
 import { errorHandler } from "./middleware/error.middleware.js";
+import { HttpError } from "./errors/http-error.js";
+import { requestIdMiddleware } from "./middleware/request-id.middleware.js";
 
 const app = express();
 
@@ -17,22 +18,16 @@ app.disable("x-powered-by");
 app.set("trust proxy", env.NODE_ENV === "production" ? 1 : false);
 
 app.use(helmet());
+app.use(requestIdMiddleware);
 
 if (env.NODE_ENV !== "test") {
   app.use(
     pinoHttp({
       genReqId: (req) =>
-        req.headers["x-request-id"]?.toString() || randomUUID()
+        req.headers["x-request-id"]?.toString() || "unknown"
     })
   );
 }
-
-app.use((req, res, next) => {
-  const requestId = req.headers["x-request-id"]?.toString() || randomUUID();
-  res.locals.requestId = requestId;
-  res.setHeader("x-request-id", requestId);
-  next();
-});
 
 app.use(
   cors({
@@ -42,7 +37,7 @@ app.use(
         return;
       }
 
-      callback(new Error("Origin is not allowed by CORS"));
+      callback(new HttpError(403, "Origin is not allowed by CORS"));
     },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Request-ID"],

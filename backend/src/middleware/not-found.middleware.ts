@@ -7,6 +7,7 @@ export function notFoundHandler(
 ) {
   res.status(404).json({
     success: false,
-    message: `Route not found: ${req.method} ${req.originalUrl}`
+    message: `Route not found: ${req.method} ${req.originalUrl}`,
+    requestId: res.locals.requestId
   });
 }
