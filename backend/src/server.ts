@@ -3,9 +3,7 @@ import { env } from "./config/env.js";
 import { disconnectPrisma } from "./database/prisma.js";
 
 const server = app.listen(env.PORT, () => {
-  console.log(
-    `RAYATVA API running in ${env.NODE_ENV} mode on port ${env.PORT}`
-  );
+  console.log(`RAYATVA API running in ${env.NODE_ENV} mode on port ${env.PORT}`);
 });
 
 server.on("error", (error) => {

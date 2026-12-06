@@ -36,9 +36,7 @@ describe("POST /api/v1/enquiries", () => {
       createdAt: new Date("2026-12-05T12:00:00.000Z")
     });
 
-    const response = await request(app)
-      .post("/api/v1/enquiries")
-      .send(validEnquiry);
+    const response = await request(app).post("/api/v1/enquiries").send(validEnquiry);
 
     expect(response.status).toBe(201);
     expect(response.body.success).toBe(true);
@@ -90,9 +88,7 @@ describe("POST /api/v1/enquiries", () => {
   it("returns a safe response when the database fails", async () => {
     mockedCreateEnquiry.mockRejectedValue(new Error("sensitive database detail"));
 
-    const response = await request(app)
-      .post("/api/v1/enquiries")
-      .send(validEnquiry);
+    const response = await request(app).post("/api/v1/enquiries").send(validEnquiry);
 
     expect(response.status).toBe(503);
     expect(response.body.success).toBe(false);
@@ -105,9 +101,7 @@ describe("POST /api/v1/enquiries", () => {
       new HttpError(503, "Enquiry service is temporarily unavailable")
     );
 
-    const response = await request(app)
-      .post("/api/v1/enquiries")
-      .send(validEnquiry);
+    const response = await request(app).post("/api/v1/enquiries").send(validEnquiry);
 
     expect(response.status).toBe(503);
     expect(response.body.message).toBe("Enquiry service is temporarily unavailable");

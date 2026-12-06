@@ -23,9 +23,7 @@ router.get("/ready", async (_req, res) => {
 
     res.status(databaseReady ? 200 : 503).json({
       success: databaseReady,
-      message: databaseReady
-        ? "RAYATVA API is ready"
-        : "Database is not configured or unavailable",
+      message: databaseReady ? "RAYATVA API is ready" : "Database is not configured or unavailable",
       data: {
         service: "rayatva-backend",
         status: databaseReady ? "ready" : "not_ready",

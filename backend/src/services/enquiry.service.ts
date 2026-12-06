@@ -13,9 +13,7 @@ export interface EnquiryRecord {
   createdAt: Date;
 }
 
-export async function createEnquiry(
-  input: CreateEnquiryInput
-): Promise<EnquiryRecord> {
+export async function createEnquiry(input: CreateEnquiryInput): Promise<EnquiryRecord> {
   const prisma = getPrismaClient();
   if (!prisma) {
     throw classifyDatabaseError({ code: "P1001" });

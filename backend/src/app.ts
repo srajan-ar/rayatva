@@ -23,8 +23,7 @@ app.use(requestIdMiddleware);
 if (env.NODE_ENV !== "test") {
   app.use(
     pinoHttp({
-      genReqId: (req) =>
-        req.headers["x-request-id"]?.toString() || "unknown"
+      genReqId: (req) => req.headers["x-request-id"]?.toString() || "unknown"
     })
   );
 }
