@@ -32,7 +32,8 @@ export const createEnquirySchema = z.object({
     .string()
     .trim()
     .min(1, "Message is required")
-    .max(5000, "Message must be 5000 characters or fewer")
+    .max(5000, "Message must be 5000 characters or fewer"),
+  website: z.string().trim().max(0, "Invalid submission").optional()
 });
 
 export type CreateEnquiryInput = z.infer<typeof createEnquirySchema>;

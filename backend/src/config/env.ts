@@ -58,7 +58,19 @@ const envSchema = z.object({
     .int()
     .min(1)
     .max(10_000)
-    .default(100)
+    .default(100),
+  ENQUIRY_RATE_LIMIT_WINDOW_MS: z.coerce
+    .number()
+    .int()
+    .min(1_000)
+    .max(86_400_000)
+    .default(900_000),
+  ENQUIRY_RATE_LIMIT_MAX: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(500)
+    .default(10)
 }).superRefine((value, context) => {
   if (value.NODE_ENV === "production" && !value.DATABASE_URL) {
     context.addIssue({

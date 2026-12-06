@@ -78,6 +78,14 @@ describe("POST /api/v1/enquiries", () => {
     expect(response.status).toBe(400);
   });
 
+  it("rejects a populated honeypot field", async () => {
+    const response = await request(app)
+      .post("/api/v1/enquiries")
+      .send({ ...validEnquiry, website: "spam.example" });
+
+    expect(response.status).toBe(400);
+  });
+
   it("returns a safe response when the database fails", async () => {
     mockedCreateEnquiry.mockRejectedValue(new Error("sensitive database detail"));
 
