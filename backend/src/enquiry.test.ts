@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
+import { HttpError } from "./errors/http-error.js";
 
 vi.mock("./services/enquiry.service.js", () => ({
   createEnquiry: vi.fn()
@@ -97,5 +98,18 @@ describe("POST /api/v1/enquiries", () => {
     expect(response.body.success).toBe(false);
     expect(response.body.message).toBe("Enquiry service is temporarily unavailable");
     expect(JSON.stringify(response.body)).not.toContain("sensitive database detail");
+  });
+
+  it("returns a safe response for an unavailable database", async () => {
+    mockedCreateEnquiry.mockRejectedValue(
+      new HttpError(503, "Enquiry service is temporarily unavailable")
+    );
+
+    const response = await request(app)
+      .post("/api/v1/enquiries")
+      .send(validEnquiry);
+
+    expect(response.status).toBe(503);
+    expect(response.body.message).toBe("Enquiry service is temporarily unavailable");
   });
 });

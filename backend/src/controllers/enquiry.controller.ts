@@ -35,12 +35,11 @@ export async function submitEnquiry(
         createdAt: enquiry.createdAt
       }
     });
-  } catch (_error) {
+  } catch (error) {
     next(
-      new HttpError(
-        503,
-        "Enquiry service is temporarily unavailable"
-      )
+      error instanceof HttpError
+        ? error
+        : new HttpError(503, "Enquiry service is temporarily unavailable")
     );
   }
 }
