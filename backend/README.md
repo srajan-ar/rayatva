@@ -53,3 +53,23 @@ See `docs/api.md` for request and response contracts.
 - Configure `PORT`, `FRONTEND_URL`, `DATABASE_URL`, and production proxy/rate-limit values at the hosting platform.
 - Run `npm run check` before deployment.
 - Apply migrations separately after the migration target is verified.
+
+## Environment variables
+
+Required in production:
+
+- `NODE_ENV=production`
+- `PORT` — integer from 1–65535
+- `FRONTEND_URL` — comma-separated public HTTPS origins; development hosts are rejected
+- `DATABASE_URL` — runtime PostgreSQL connection URL
+- `DIRECT_URL` — migration PostgreSQL connection URL
+- `TRUST_PROXY` — configured proxy hops or trusted proxy setting
+
+Optional:
+
+- `API_RATE_LIMIT_WINDOW_MS` — default `900000`, range `1000–86400000`
+- `API_RATE_LIMIT_MAX` — default `100`, range `1–10000`
+- `ENQUIRY_RATE_LIMIT_WINDOW_MS` — default `900000`, range `1000–86400000`
+- `ENQUIRY_RATE_LIMIT_MAX` — default `10`, range `1–500`
+
+Development and test environments retain local defaults. Production startup rejects missing database settings, localhost frontend origins, and unconfigured proxy trust.

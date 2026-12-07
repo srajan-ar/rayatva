@@ -7,7 +7,8 @@ const server = app.listen(env.PORT, () => {
 });
 
 server.on("error", (error) => {
-  console.error("Server failed to start:", error);
+  const code = "code" in error ? String(error.code) : undefined;
+  console.error(code ? `Server failed to start: ${code}` : "Server failed to start");
   process.exit(1);
 });
 
