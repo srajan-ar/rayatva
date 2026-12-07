@@ -16,24 +16,38 @@ const envSchema = z
           .filter(Boolean)
       )
       .pipe(z.array(z.string().url()).min(1)),
-    DATABASE_URL: z
-      .preprocess(
-        (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
-        z.string().trim().optional()
-      )
-      .refine(
-        (value) => value === undefined || /^postgres(?:ql)?:\/\//i.test(value),
-        "DATABASE_URL must be a PostgreSQL connection string"
-      ),
-    DIRECT_URL: z
-      .preprocess(
-        (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
-        z.string().trim().optional()
-      )
-      .refine(
-        (value) => value === undefined || /^postgres(?:ql)?:\/\//i.test(value),
-        "DIRECT_URL must be a PostgreSQL connection string"
-      ),
+    DATABASE_URL: z.preprocess(
+      (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+      z
+        .string()
+        .trim()
+        .optional()
+        .refine((value) => {
+          if (value === undefined) return true;
+          try {
+            const url = new URL(value);
+            return url.protocol === "postgres:" || url.protocol === "postgresql:";
+          } catch {
+            return false;
+          }
+        }, "DATABASE_URL must be a valid PostgreSQL URL")
+    ),
+    DIRECT_URL: z.preprocess(
+      (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+      z
+        .string()
+        .trim()
+        .optional()
+        .refine((value) => {
+          if (value === undefined) return true;
+          try {
+            const url = new URL(value);
+            return url.protocol === "postgres:" || url.protocol === "postgresql:";
+          } catch {
+            return false;
+          }
+        }, "DIRECT_URL must be a valid PostgreSQL URL")
+    ),
     TRUST_PROXY: z
       .preprocess(
         (value) => {
@@ -72,14 +86,35 @@ const envSchema = z
         message: "DIRECT_URL is required in production migrations"
       });
     }
+    if (
+      value.NODE_ENV === "production" &&
+      value.FRONTEND_URL.some((origin) => /localhost|127\.0\.0\.1|0\.0\.0\.0/i.test(origin))
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["FRONTEND_URL"],
+        message: "FRONTEND_URL must not contain development hosts in production"
+      });
+    }
+    if (value.NODE_ENV === "production" && value.TRUST_PROXY === false) {
+      context.addIssue({
+        code: "custom",
+        path: ["TRUST_PROXY"],
+        message: "TRUST_PROXY must be configured explicitly in production"
+      });
+    }
   });
 
-const parsedEnv = envSchema.safeParse(process.env);
+export function parseEnvironment(input: NodeJS.ProcessEnv) {
+  const parsedEnv = envSchema.safeParse(input);
 
-if (!parsedEnv.success) {
-  throw new Error(
-    `Invalid environment configuration: ${JSON.stringify(parsedEnv.error.flatten().fieldErrors)}`
-  );
+  if (!parsedEnv.success) {
+    throw new Error(
+      `Invalid environment configuration: ${JSON.stringify(parsedEnv.error.flatten().fieldErrors)}`
+    );
+  }
+
+  return parsedEnv.data;
 }
 
-export const env = parsedEnv.data;
+export const env = parseEnvironment(process.env);

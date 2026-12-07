@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import { parseEnvironment } from "./env.js";
+
+const productionBase = {
+  NODE_ENV: "production",
+  PORT: "5000",
+  FRONTEND_URL: "https://rayatva.example.com",
+  TRUST_PROXY: "1",
+  DATABASE_URL: "postgresql://user:password@db.example.com:5432/postgres",
+  DIRECT_URL: "postgresql://user:password@db.example.com:5432/postgres",
+  API_RATE_LIMIT_WINDOW_MS: "900000",
+  API_RATE_LIMIT_MAX: "100",
+  ENQUIRY_RATE_LIMIT_WINDOW_MS: "900000",
+  ENQUIRY_RATE_LIMIT_MAX: "10"
+};
+
+describe("parseEnvironment", () => {
+  it("accepts a complete production configuration", () => {
+    expect(parseEnvironment(productionBase).NODE_ENV).toBe("production");
+  });
+
+  it("rejects missing production database settings", () => {
+    expect(() =>
+      parseEnvironment({
+        ...productionBase,
+        DATABASE_URL: "",
+        DIRECT_URL: ""
+      })
+    ).toThrow(/DATABASE_URL|DIRECT_URL/);
+  });
+
+  it("rejects invalid database URLs", () => {
+    expect(() =>
+      parseEnvironment({
+        ...productionBase,
+        DATABASE_URL: "https://db.example.com"
+      })
+    ).toThrow(/DATABASE_URL/);
+  });
+
+  it("rejects invalid frontend origins", () => {
+    expect(() =>
+      parseEnvironment({
+        ...productionBase,
+        FRONTEND_URL: "not-a-url"
+      })
+    ).toThrow(/FRONTEND_URL/);
+  });
+
+  it("rejects development origins in production", () => {
+    expect(() =>
+      parseEnvironment({
+        ...productionBase,
+        FRONTEND_URL: "http://localhost:3000"
+      })
+    ).toThrow(/FRONTEND_URL/);
+  });
+
+  it("rejects unconfigured proxy trust in production", () => {
+    expect(() =>
+      parseEnvironment({
+        ...productionBase,
+        TRUST_PROXY: "false"
+      })
+    ).toThrow(/TRUST_PROXY/);
+  });
+
+  it("rejects invalid numeric settings", () => {
+    expect(() =>
+      parseEnvironment({
+        ...productionBase,
+        API_RATE_LIMIT_MAX: "0"
+      })
+    ).toThrow(/API_RATE_LIMIT_MAX/);
+  });
+
+  it("does not include secret values in validation errors", () => {
+    const secret = "postgresql://secret-user:secret-password@db.example.com/postgres";
+
+    try {
+      parseEnvironment({
+        ...productionBase,
+        DATABASE_URL: secret,
+        API_RATE_LIMIT_MAX: "0"
+      });
+    } catch (error) {
+      expect(String(error)).not.toContain("secret-user");
+      expect(String(error)).not.toContain("secret-password");
+    }
+  });
+
+  it("keeps development defaults convenient", () => {
+    const parsed = parseEnvironment({ NODE_ENV: "development" });
+
+    expect(parsed.PORT).toBe(5000);
+    expect(parsed.TRUST_PROXY).toBe(false);
+  });
+});
