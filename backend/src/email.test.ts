@@ -70,7 +70,11 @@ describe("ResendEmailProvider", () => {
     const provider = new ResendEmailProvider(config);
     const result = await provider.sendEnquiry(enquiry);
 
-    expect(result).toEqual({ accepted: false, errorCode: "PROVIDER_RESPONSE_MISSING_ID" });
+    expect(result).toEqual({
+      accepted: false,
+      errorCode: "PROVIDER_RESPONSE_MISSING_ID",
+      retryable: true
+    });
   });
 
   it("reports a timeout", async () => {
@@ -89,7 +93,23 @@ describe("ResendEmailProvider", () => {
     const provider = new ResendEmailProvider({ ...config, timeoutMs: 10 });
     const result = await provider.sendEnquiry(enquiry);
 
-    expect(result).toEqual({ accepted: false, errorCode: "EMAIL_TIMEOUT" });
+    expect(result).toEqual({ accepted: false, errorCode: "EMAIL_TIMEOUT", retryable: true });
+  });
+
+  it("marks permanent HTTP failures as non-retryable", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 422,
+        json: vi.fn().mockResolvedValue({ message: "invalid recipient" })
+      })
+    );
+
+    const provider = new ResendEmailProvider(config);
+    const result = await provider.sendEnquiry(enquiry);
+
+    expect(result.retryable).toBe(false);
   });
 });
 

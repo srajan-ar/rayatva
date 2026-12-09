@@ -12,6 +12,7 @@ export interface EmailDeliveryResult {
   accepted: boolean;
   providerMessageId?: string;
   errorCode?: string;
+  retryable?: boolean;
 }
 
 export interface EmailProvider {

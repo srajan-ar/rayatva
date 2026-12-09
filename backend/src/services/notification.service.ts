@@ -79,17 +79,18 @@ export async function processNotificationOutbox(
     }
 
     const schedule = calculateRetrySchedule(attempts, job.maxAttempts);
+    const terminal = result.retryable === false || schedule.exhausted;
 
     await prisma.notificationOutbox.update({
       where: { id: job.id },
       data: {
-        status: schedule.exhausted ? "FAILED" : "PENDING",
-        nextAttemptAt: schedule.nextAttemptAt ?? new Date(),
+        status: terminal ? "FAILED" : "PENDING",
+        nextAttemptAt: terminal ? new Date() : (schedule.nextAttemptAt ?? new Date()),
         lastErrorCode: result.errorCode?.slice(0, 100) ?? "EMAIL_PROVIDER_ERROR"
       }
     });
 
-    if (schedule.exhausted) failed += 1;
+    if (terminal) failed += 1;
     else retried += 1;
   }
 

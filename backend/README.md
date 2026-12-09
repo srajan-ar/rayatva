@@ -73,3 +73,25 @@ Optional:
 - `ENQUIRY_RATE_LIMIT_MAX` — default `10`, range `1–500`
 
 Development and test environments retain local defaults. Production startup rejects missing database settings, localhost frontend origins, and unconfigured proxy trust.
+
+## Email notifications
+
+The implementation uses a provider-neutral email service with a Resend adapter.
+
+Required when `EMAIL_NOTIFICATIONS_ENABLED=true`:
+
+- `EMAIL_PROVIDER=resend`
+- `RESEND_API_KEY`
+- `EMAIL_FROM`
+- `EMAIL_TO` — comma-separated recipient addresses
+- `EMAIL_TIMEOUT_MS` — optional, default `10000`, range `1000–60000`
+
+Enquiry persistence and notification enqueue happen in one database transaction. Delivery is handled through the durable `NotificationOutbox` table by running:
+
+```text
+npm run notifications:process
+```
+
+Run this command through a scheduled worker or external job runner. It is not an in-memory queue. Provider failures are retried by the database outbox; provider acceptance is confirmed only by a successful provider response containing a provider message ID.
+
+Reliable delivery remains blocked until the notification migration is applied and database connectivity is available.

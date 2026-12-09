@@ -27,7 +27,7 @@ export class ResendEmailProvider implements EmailProvider {
     const timeoutMs = this.config?.timeoutMs || env.EMAIL_TIMEOUT_MS;
 
     if (!apiKey || !from || !recipients?.length) {
-      return { accepted: false, errorCode: "EMAIL_NOT_CONFIGURED" };
+      return { accepted: false, errorCode: "EMAIL_NOT_CONFIGURED", retryable: false };
     }
 
     const controller = new AbortController();
@@ -73,22 +73,24 @@ export class ResendEmailProvider implements EmailProvider {
       } | null;
 
       if (!response.ok) {
+        const permanent = [400, 401, 403, 404, 422].includes(response.status);
         return {
           accepted: false,
-          errorCode: `PROVIDER_HTTP_${response.status}`
+          errorCode: `PROVIDER_HTTP_${response.status}`,
+          retryable: !permanent
         };
       }
 
       if (!payload?.id) {
-        return { accepted: false, errorCode: "PROVIDER_RESPONSE_MISSING_ID" };
+        return { accepted: false, errorCode: "PROVIDER_RESPONSE_MISSING_ID", retryable: true };
       }
 
       return { accepted: true, providerMessageId: payload.id };
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
-        return { accepted: false, errorCode: "EMAIL_TIMEOUT" };
+        return { accepted: false, errorCode: "EMAIL_TIMEOUT", retryable: true };
       }
-      return { accepted: false, errorCode: "EMAIL_PROVIDER_ERROR" };
+      return { accepted: false, errorCode: "EMAIL_PROVIDER_ERROR", retryable: true };
     } finally {
       clearTimeout(timeout);
     }
