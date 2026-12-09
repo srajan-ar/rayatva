@@ -20,27 +20,37 @@ export async function createEnquiry(input: CreateEnquiryInput): Promise<EnquiryR
   }
 
   try {
-    const enquiry = await prisma.enquiry.create({
-      data: {
-        service: input.service,
-        name: input.name,
-        email: input.email,
-        phone: input.phone || null,
-        message: input.message
-      },
-      select: {
-        id: true,
-        service: true,
-        name: true,
-        email: true,
-        phone: true,
-        message: true,
-        status: true,
-        createdAt: true
-      }
-    });
+    return await prisma.$transaction(async (tx) => {
+      const enquiry = await tx.enquiry.create({
+        data: {
+          service: input.service,
+          name: input.name,
+          email: input.email,
+          phone: input.phone || null,
+          message: input.message
+        },
+        select: {
+          id: true,
+          service: true,
+          name: true,
+          email: true,
+          phone: true,
+          message: true,
+          status: true,
+          createdAt: true
+        }
+      });
 
-    return enquiry;
+      await tx.notificationOutbox.create({
+        data: {
+          enquiryId: enquiry.id,
+          status: "PENDING",
+          nextAttemptAt: new Date()
+        }
+      });
+
+      return enquiry;
+    });
   } catch (error) {
     throw classifyDatabaseError(error);
   }

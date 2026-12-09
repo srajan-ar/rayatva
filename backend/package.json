@@ -13,6 +13,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
+    "notifications:process": "tsx src/scripts/process-notifications.ts",
     "db:validate": "prisma validate",
     "lint": "eslint src",
     "format": "prettier --write \"src/**/*.ts\" \"*.config.ts\" \"*.json\"",

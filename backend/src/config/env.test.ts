@@ -95,4 +95,25 @@ describe("parseEnvironment", () => {
     expect(parsed.PORT).toBe(5000);
     expect(parsed.TRUST_PROXY).toBe(false);
   });
+
+  it("rejects enabled production notifications with missing credentials", () => {
+    expect(() =>
+      parseEnvironment({
+        ...productionBase,
+        EMAIL_NOTIFICATIONS_ENABLED: "true"
+      })
+    ).toThrow(/RESEND_API_KEY|EMAIL_FROM|EMAIL_TO/);
+  });
+
+  it("accepts complete production notification settings", () => {
+    const parsed = parseEnvironment({
+      ...productionBase,
+      EMAIL_NOTIFICATIONS_ENABLED: "true",
+      RESEND_API_KEY: "test-key",
+      EMAIL_FROM: "notifications@rayatva.example.com",
+      EMAIL_TO: "team@rayatva.example.com"
+    });
+
+    expect(parsed.EMAIL_NOTIFICATIONS_ENABLED).toBe(true);
+  });
 });

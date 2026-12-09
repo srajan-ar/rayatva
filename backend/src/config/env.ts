@@ -69,7 +69,25 @@ const envSchema = z
       .min(1_000)
       .max(86_400_000)
       .default(900_000),
-    ENQUIRY_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(500).default(10)
+    ENQUIRY_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(500).default(10),
+    EMAIL_NOTIFICATIONS_ENABLED: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .default(false),
+    EMAIL_PROVIDER: z.enum(["resend"]).default("resend"),
+    RESEND_API_KEY: z.string().trim().optional(),
+    EMAIL_FROM: z.string().trim().email().optional(),
+    EMAIL_TO: z.preprocess(
+      (value) =>
+        typeof value === "string"
+          ? value
+              .split(",")
+              .map((recipient) => recipient.trim())
+              .filter(Boolean)
+          : value,
+      z.array(z.string().email()).min(1).optional()
+    ),
+    EMAIL_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(60_000).default(10_000)
   })
   .superRefine((value, context) => {
     if (value.NODE_ENV === "production" && !value.DATABASE_URL) {
@@ -102,6 +120,33 @@ const envSchema = z
         path: ["TRUST_PROXY"],
         message: "TRUST_PROXY must be configured explicitly in production"
       });
+    }
+    if (
+      value.NODE_ENV === "production" &&
+      value.EMAIL_NOTIFICATIONS_ENABLED &&
+      (!value.RESEND_API_KEY || !value.EMAIL_FROM || !value.EMAIL_TO?.length)
+    ) {
+      if (!value.RESEND_API_KEY) {
+        context.addIssue({
+          code: "custom",
+          path: ["RESEND_API_KEY"],
+          message: "RESEND_API_KEY is required when email notifications are enabled"
+        });
+      }
+      if (!value.EMAIL_FROM) {
+        context.addIssue({
+          code: "custom",
+          path: ["EMAIL_FROM"],
+          message: "EMAIL_FROM is required when email notifications are enabled"
+        });
+      }
+      if (!value.EMAIL_TO?.length) {
+        context.addIssue({
+          code: "custom",
+          path: ["EMAIL_TO"],
+          message: "EMAIL_TO is required when email notifications are enabled"
+        });
+      }
     }
   });
 
