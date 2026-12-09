@@ -70,7 +70,7 @@ Field limits:
 - `message`: 1–5000 characters
 - `website`: optional empty string only
 
-Success: HTTP `201`.
+Success: HTTP `201` means the enquiry and notification outbox row were persisted atomically. It does not confirm email delivery.
 
 ```json
 {
