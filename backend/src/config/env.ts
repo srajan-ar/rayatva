@@ -94,6 +94,11 @@ const envSchema = z
     ),
     EMAIL_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(60_000).default(10_000),
 
+    // Authentication: Supabase Auth access tokens verified via the project's JWKS.
+    AUTH_PROVIDER: z.enum(["none", "supabase"]).default("none"),
+    SUPABASE_URL: optionalString.pipe(z.string().url().optional()),
+    SUPABASE_JWT_AUDIENCE: z.string().trim().min(1).default("authenticated"),
+
     // Cloudflare Stream
     CLOUDFLARE_STREAM_ENABLED: z
       .enum(["true", "false"])
@@ -149,6 +154,13 @@ const envSchema = z
     CLOUDFLARE_STREAM_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(60_000).default(10_000)
   })
   .superRefine((value, context) => {
+    if (value.AUTH_PROVIDER === "supabase" && !value.SUPABASE_URL) {
+      context.addIssue({
+        code: "custom",
+        path: ["SUPABASE_URL"],
+        message: "SUPABASE_URL is required when AUTH_PROVIDER is supabase"
+      });
+    }
     if (value.NODE_ENV === "production" && value.CLOUDFLARE_STREAM_ENABLED) {
       const required = [
         "CLOUDFLARE_ACCOUNT_ID",
