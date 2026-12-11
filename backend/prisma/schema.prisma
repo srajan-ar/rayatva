@@ -35,16 +35,16 @@ enum NotificationStatus {
 }
 
 model Enquiry {
-  id            String         @id @default(cuid())
-  service       EnquiryService
-  name          String         @db.VarChar(100)
-  email         String         @db.VarChar(254)
-  phone         String?        @db.VarChar(32)
-  message       String         @db.Text
-  status        EnquiryStatus  @default(NEW)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  notification  NotificationOutbox?
+  id           String              @id @default(cuid())
+  service      EnquiryService
+  name         String              @db.VarChar(100)
+  email        String              @db.VarChar(254)
+  phone        String?             @db.VarChar(32)
+  message      String              @db.Text
+  status       EnquiryStatus       @default(NEW)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  notification NotificationOutbox?
 
   @@index([createdAt(sort: Desc)])
   @@index([status, createdAt(sort: Desc)])
@@ -66,4 +66,205 @@ model NotificationOutbox {
   updatedAt         DateTime           @updatedAt
 
   @@index([status, nextAttemptAt])
+}
+
+// ---------------------------------------------------------------------------
+// Learning platform
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  STUDENT
+  ADMIN
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum LessonStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum LessonType {
+  VIDEO
+  RESOURCE
+}
+
+enum VideoProvider {
+  CLOUDFLARE_STREAM
+}
+
+enum VideoAssetStatus {
+  PENDING_UPLOAD
+  PROCESSING
+  READY
+  FAILED
+  DELETED
+}
+
+enum VideoUploadMethod {
+  BASIC
+  TUS
+}
+
+enum EnrollmentStatus {
+  PENDING
+  ACTIVE
+  CANCELLED
+  EXPIRED
+  REFUNDED
+}
+
+enum EnrollmentSource {
+  PAYMENT
+  ADMIN_GRANT
+}
+
+/// Application user. Identity is owned by the external auth provider
+/// (authUserId); the role is owned by this database and never by token claims.
+model User {
+  id          String           @id @default(cuid())
+  authUserId  String           @unique @db.VarChar(255)
+  email       String?          @db.VarChar(254)
+  displayName String?          @db.VarChar(100)
+  role        UserRole         @default(STUDENT)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  enrollments Enrollment[]
+  progress    LessonProgress[]
+  uploads     VideoAsset[]     @relation("VideoAssetCreatedBy")
+
+  @@index([role])
+}
+
+model Course {
+  id               String         @id @default(cuid())
+  slug             String         @unique @db.VarChar(120)
+  title            String         @db.VarChar(200)
+  shortDescription String?        @db.VarChar(500)
+  description      String?        @db.Text
+  thumbnailUrl     String?        @db.VarChar(2048)
+  /// Price in the currency's minor unit (e.g. paise). Null = pricing pending.
+  priceAmount      Int?
+  /// ISO 4217 code. Required together with priceAmount.
+  currency         String?        @db.Char(3)
+  status           CourseStatus   @default(DRAFT)
+  publishedAt      DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  modules          CourseModule[]
+  enrollments      Enrollment[]
+
+  @@index([status, publishedAt(sort: Desc)])
+}
+
+model CourseModule {
+  id          String   @id @default(cuid())
+  courseId    String
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title       String   @db.VarChar(200)
+  description String?  @db.Text
+  position    Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  lessons     Lesson[]
+
+  @@index([courseId, position])
+}
+
+model Lesson {
+  id                 String           @id @default(cuid())
+  moduleId           String
+  module             CourseModule     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  title              String           @db.VarChar(200)
+  description        String?          @db.Text
+  position           Int
+  type               LessonType       @default(VIDEO)
+  status             LessonStatus     @default(DRAFT)
+  durationSeconds    Int?
+  /// The video students currently see. Older assets stay linked via lessonId
+  /// for history and provider clean-up.
+  activeVideoAssetId String?          @unique
+  activeVideoAsset   VideoAsset?      @relation("LessonActiveVideo", fields: [activeVideoAssetId], references: [id], onDelete: SetNull)
+  videoAssets        VideoAsset[]     @relation("LessonVideoAssets")
+  progress           LessonProgress[]
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  @@index([moduleId, position])
+}
+
+/// A video hosted by the provider. Only the provider's stable video id is
+/// stored: never upload URLs, playback tokens or provider credentials.
+model VideoAsset {
+  id              String            @id @default(cuid())
+  lessonId        String
+  lesson          Lesson            @relation("LessonVideoAssets", fields: [lessonId], references: [id], onDelete: Restrict)
+  activeForLesson Lesson?           @relation("LessonActiveVideo")
+  provider        VideoProvider     @default(CLOUDFLARE_STREAM)
+  providerVideoId String            @db.VarChar(64)
+  status          VideoAssetStatus  @default(PENDING_UPLOAD)
+  uploadMethod    VideoUploadMethod
+  /// Raw provider processing state, for diagnostics only.
+  providerState   String?           @db.VarChar(32)
+  durationSeconds Int?
+  thumbnailUrl    String?           @db.VarChar(2048)
+  uploadExpiresAt DateTime?
+  readyAt         DateTime?
+  failedAt        DateTime?
+  deletedAt       DateTime?
+  errorCode       String?           @db.VarChar(100)
+  lastSyncedAt    DateTime?
+  createdById     String?
+  createdBy       User?             @relation("VideoAssetCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@unique([provider, providerVideoId])
+  @@index([lessonId, createdAt(sort: Desc)])
+  @@index([status])
+}
+
+/// A user's entitlement to a course. ACTIVE paid enrolments must only be
+/// created by verified business operations (payment webhook or admin grant).
+model Enrollment {
+  id                String           @id @default(cuid())
+  userId            String
+  user              User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  courseId          String
+  course            Course           @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  status            EnrollmentStatus @default(PENDING)
+  source            EnrollmentSource
+  /// Reference to the verified business event (e.g. payment id). Unique so a
+  /// replayed event cannot create a second entitlement.
+  externalReference String?          @unique @db.VarChar(255)
+  enrolledAt        DateTime?
+  expiresAt         DateTime?
+  cancelledAt       DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@unique([userId, courseId])
+  @@index([courseId, status])
+}
+
+model LessonProgress {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId        String
+  lesson          Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  positionSeconds Int       @default(0)
+  completed       Boolean   @default(false)
+  completedAt     DateTime?
+  lastWatchedAt   DateTime  @default(now())
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([userId, lessonId])
+  @@index([lessonId])
 }
