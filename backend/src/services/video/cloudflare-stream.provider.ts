@@ -283,6 +283,24 @@ export class CloudflareStreamProvider implements VideoProviderClient {
     return mapCloudflareVideo(parsed.data);
   }
 
+  async requireSignedPlayback(providerVideoId: string): Promise<void> {
+    this.assertVideoUid(providerVideoId);
+    const response = await this.send(this.streamUrl(`/${providerVideoId}`), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        uid: providerVideoId,
+        requireSignedURLs: true,
+        allowedOrigins: this.config.allowedOrigins
+      })
+    });
+
+    const parsed = cloudflareVideoSchema.safeParse(await this.readResult(response));
+    if (!parsed.success || parsed.data.requireSignedURLs !== true) {
+      throw new VideoProviderError("INVALID_RESPONSE", true);
+    }
+  }
+
   async deleteVideo(providerVideoId: string): Promise<void> {
     this.assertVideoUid(providerVideoId);
     const response = await this.send(this.streamUrl(`/${providerVideoId}`), { method: "DELETE" });

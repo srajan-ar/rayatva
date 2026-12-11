@@ -364,3 +364,36 @@ describe("CloudflareStreamProvider.createPlaybackAuthorization", () => {
     );
   });
 });
+
+describe("CloudflareStreamProvider.requireSignedPlayback", () => {
+  it("updates the video to require signed URLs and allowed origins", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse(200, { success: true, result: { uid: UID, requireSignedURLs: true } })
+      );
+    await makeProvider(fetchMock as unknown as typeof fetch).requireSignedPlayback(UID);
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`https://api.cloudflare.com/client/v4/accounts/account-1/stream/${UID}`);
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body as string)).toEqual({
+      uid: UID,
+      requireSignedURLs: true,
+      allowedOrigins: ["rayatva.com"]
+    });
+  });
+
+  it("fails when Cloudflare does not confirm the protection", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse(200, { success: true, result: { uid: UID, requireSignedURLs: false } })
+      );
+    await expectProviderError(
+      makeProvider(fetchMock as unknown as typeof fetch).requireSignedPlayback(UID),
+      "INVALID_RESPONSE",
+      true
+    );
+  });
+});

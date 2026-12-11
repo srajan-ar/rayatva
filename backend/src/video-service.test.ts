@@ -18,6 +18,7 @@ import { getPrismaClient } from "./database/prisma.js";
 import { requireVideoProvider } from "./services/video/video.provider.js";
 import {
   applyProviderVideoStatus,
+  confirmAndApplyProviderStatus,
   createLessonVideoUpload,
   deleteVideoAsset,
   nextVideoStatus
@@ -32,6 +33,7 @@ const provider = {
   createDirectUpload: vi.fn(),
   getVideo: vi.fn(),
   deleteVideo: vi.fn(),
+  requireSignedPlayback: vi.fn(),
   createPlaybackAuthorization: vi.fn()
 };
 
@@ -317,5 +319,41 @@ describe("deleteVideoAsset", () => {
 
     await expect(deleteVideoAsset("asset1")).rejects.toMatchObject({ statusCode: 502 });
     expect(transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe("confirmAndApplyProviderStatus", () => {
+  function prismaWithoutAsset() {
+    const tx = {
+      videoAsset: { findUnique: vi.fn().mockResolvedValue(null) }
+    };
+    mockedPrisma.mockReturnValue({
+      $transaction: vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx))
+    } as never);
+  }
+
+  it("enforces signed playback before accepting an unprotected ready video", async () => {
+    prismaWithoutAsset();
+    provider.requireSignedPlayback.mockResolvedValue(undefined);
+    await confirmAndApplyProviderStatus(details({ requireSignedUrls: false }));
+    expect(provider.requireSignedPlayback).toHaveBeenCalledWith(UID);
+  });
+
+  it("does not mark a video ready when protection cannot be enforced", async () => {
+    const transaction = vi.fn();
+    mockedPrisma.mockReturnValue({ $transaction: transaction } as never);
+    provider.requireSignedPlayback.mockRejectedValue(
+      new VideoProviderError("PROVIDER_ERROR", true, 500)
+    );
+    await expect(
+      confirmAndApplyProviderStatus(details({ requireSignedUrls: false }))
+    ).rejects.toMatchObject({ statusCode: 502 });
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it("skips enforcement for already protected videos", async () => {
+    prismaWithoutAsset();
+    await confirmAndApplyProviderStatus(details());
+    expect(provider.requireSignedPlayback).not.toHaveBeenCalled();
   });
 });

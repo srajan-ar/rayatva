@@ -53,6 +53,8 @@ export interface VideoProviderClient {
   createDirectUpload(input: CreateDirectUploadInput): Promise<CreatedDirectUpload>;
   /** Returns null when the provider does not know the video. */
   getVideo(providerVideoId: string): Promise<ProviderVideoDetails | null>;
+  /** Ensures the video can only be played with a signed token and from allowed origins. */
+  requireSignedPlayback(providerVideoId: string): Promise<void>;
   /** Treats an already-deleted video as success. */
   deleteVideo(providerVideoId: string): Promise<void>;
   createPlaybackAuthorization(providerVideoId: string, ttlSeconds: number): PlaybackAuthorization;

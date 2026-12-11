@@ -240,6 +240,22 @@ export async function applyProviderVideoStatus(
   );
 }
 
+/**
+ * Applies provider status, first making sure a ready video cannot be played
+ * without a signed token. A ready video whose protection cannot be confirmed
+ * is not marked READY.
+ */
+export async function confirmAndApplyProviderStatus(details: ProviderVideoDetails) {
+  if (details.state === "ready" && !details.requireSignedUrls) {
+    try {
+      await requireVideoProvider().requireSignedPlayback(details.providerVideoId);
+    } catch (error) {
+      throw toVideoHttpError(error);
+    }
+  }
+  return applyProviderVideoStatus(details.providerVideoId, details);
+}
+
 /** Pulls the latest status from the provider (used when webhooks are delayed). */
 export async function syncVideoAsset(videoAssetId: string) {
   const prisma = requirePrismaClient();
@@ -259,7 +275,7 @@ export async function syncVideoAsset(videoAssetId: string) {
       throw toVideoHttpError(error);
     }
     if (details) {
-      await applyProviderVideoStatus(asset.providerVideoId, details);
+      await confirmAndApplyProviderStatus(details);
     }
   }
 
