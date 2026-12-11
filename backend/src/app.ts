@@ -9,6 +9,7 @@ import healthRoutes from "./routes/health.routes.js";
 import enquiryRoutes from "./routes/enquiry.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import meRoutes from "./routes/me.routes.js";
+import courseRoutes from "./routes/course.routes.js";
 import webhookRoutes from "./routes/webhook.routes.js";
 import { notFoundHandler } from "./middleware/not-found.middleware.js";
 import { errorHandler } from "./middleware/error.middleware.js";
@@ -67,6 +68,7 @@ const apiLimiter = rateLimit({
 app.use("/api", apiLimiter);
 app.use("/api/v1/health", healthRoutes);
 app.use("/api/v1/enquiries", enquiryRoutes);
+app.use("/api/v1/courses", courseRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/me", meRoutes);
 
