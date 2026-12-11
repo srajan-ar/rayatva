@@ -174,7 +174,8 @@ const DEFAULT_ITEMS: CardNavItem[] = [
         description: 'Practical skills, creative confidence and new opportunities.',
         links: [
             { label: 'Video Editing Course', href: '/#courses' },
-            { label: 'Explore Courses', href: '/#courses' }
+            { label: 'Explore Courses', href: '/courses' },
+            { label: 'My Learning', href: '/learn' }
         ]
     }
 ];

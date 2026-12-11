@@ -1,0 +1,152 @@
+/**
+ * Typed client for the RAYATVA learning API. The backend is the authority for
+ * every access decision; this module only forwards the user's access token.
+ */
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+
+export class ApiError extends Error {
+    constructor(
+        public readonly status: number,
+        message: string
+    ) {
+        super(message);
+        this.name = 'ApiError';
+    }
+}
+
+type RequestOptions = {
+    method?: 'GET' | 'POST' | 'PATCH';
+    body?: unknown;
+    token?: string | null;
+    signal?: AbortSignal;
+    keepalive?: boolean;
+};
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+    const headers: Record<string, string> = {};
+    if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+    if (options.token) headers.Authorization = `Bearer ${options.token}`;
+
+    let response: Response;
+    try {
+        response = await fetch(`${API_URL}${path}`, {
+            method: options.method ?? 'GET',
+            headers,
+            body: options.body === undefined ? undefined : JSON.stringify(options.body),
+            signal: options.signal,
+            keepalive: options.keepalive,
+            cache: 'no-store',
+        });
+    } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') throw error;
+        throw new ApiError(0, 'Unable to reach RAYATVA right now. Check your connection and try again.');
+    }
+
+    const payload = (await response.json().catch(() => null)) as
+        | { success?: boolean; data?: T; message?: string }
+        | null;
+
+    if (!response.ok) {
+        throw new ApiError(response.status, payload?.message || 'Something went wrong. Please try again.');
+    }
+    return payload?.data as T;
+}
+
+export type Price = { amount: number; currency: string } | null;
+
+export type CourseSummary = {
+    id: string;
+    slug: string;
+    title: string;
+    shortDescription: string | null;
+    thumbnailUrl: string | null;
+    publishedAt: string | null;
+    price: Price;
+    lessonCount: number;
+    totalDurationSeconds: number;
+};
+
+export type PublicLesson = {
+    id: string;
+    title: string;
+    position: number;
+    type: 'VIDEO' | 'RESOURCE';
+    durationSeconds: number | null;
+};
+
+export type CourseDetail = {
+    id: string;
+    slug: string;
+    title: string;
+    shortDescription: string | null;
+    description: string | null;
+    thumbnailUrl: string | null;
+    price: Price;
+    modules: { id: string; title: string; description: string | null; position: number; lessons: PublicLesson[] }[];
+};
+
+export type LessonProgress = {
+    positionSeconds: number;
+    completed: boolean;
+    completedAt?: string | null;
+    lastWatchedAt?: string;
+};
+
+export type MyCourseSummary = {
+    id: string;
+    slug: string;
+    title: string;
+    shortDescription: string | null;
+    thumbnailUrl: string | null;
+    enrolledAt: string | null;
+    expiresAt: string | null;
+    lessonCount: number;
+    completedLessonCount: number;
+};
+
+export type MyLesson = PublicLesson & {
+    description: string | null;
+    videoReady: boolean;
+    progress: LessonProgress | null;
+};
+
+export type MyCourseDetail = Omit<CourseDetail, 'modules'> & {
+    modules: { id: string; title: string; description: string | null; position: number; lessons: MyLesson[] }[];
+};
+
+export type LessonPlayback = {
+    lessonId: string;
+    hlsUrl: string;
+    dashUrl: string;
+    iframeUrl: string;
+    thumbnailUrl: string;
+    expiresAt: string;
+};
+
+export const learningApi = {
+    listCourses: (signal?: AbortSignal) => apiRequest<CourseSummary[]>('/api/v1/courses', { signal }),
+    getCourse: (slug: string, signal?: AbortSignal) =>
+        apiRequest<CourseDetail>(`/api/v1/courses/${encodeURIComponent(slug)}`, { signal }),
+    myCourses: (token: string, signal?: AbortSignal) =>
+        apiRequest<MyCourseSummary[]>('/api/v1/me/courses', { token, signal }),
+    myCourse: (token: string, courseId: string, signal?: AbortSignal) =>
+        apiRequest<MyCourseDetail>(`/api/v1/me/courses/${encodeURIComponent(courseId)}`, { token, signal }),
+    playback: (token: string, lessonId: string, signal?: AbortSignal) =>
+        apiRequest<LessonPlayback>(`/api/v1/me/lessons/${encodeURIComponent(lessonId)}/playback`, {
+            token,
+            signal,
+        }),
+    saveProgress: (
+        token: string,
+        lessonId: string,
+        body: { positionSeconds: number; completed?: boolean },
+        keepalive = false
+    ) =>
+        apiRequest<LessonProgress>(`/api/v1/me/lessons/${encodeURIComponent(lessonId)}/progress`, {
+            method: 'PATCH',
+            token,
+            body,
+            keepalive,
+        }),
+};
