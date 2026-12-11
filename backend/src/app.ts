@@ -8,6 +8,7 @@ import { env } from "./config/env.js";
 import healthRoutes from "./routes/health.routes.js";
 import enquiryRoutes from "./routes/enquiry.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
+import meRoutes from "./routes/me.routes.js";
 import webhookRoutes from "./routes/webhook.routes.js";
 import { notFoundHandler } from "./middleware/not-found.middleware.js";
 import { errorHandler } from "./middleware/error.middleware.js";
@@ -67,6 +68,7 @@ app.use("/api", apiLimiter);
 app.use("/api/v1/health", healthRoutes);
 app.use("/api/v1/enquiries", enquiryRoutes);
 app.use("/api/v1/admin", adminRoutes);
+app.use("/api/v1/me", meRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
