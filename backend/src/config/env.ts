@@ -1,6 +1,11 @@
 import "dotenv/config";
 import { z } from "zod";
 
+const optionalString = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().trim().optional()
+);
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
@@ -87,9 +92,89 @@ const envSchema = z
           : value,
       z.array(z.string().email()).min(1).optional()
     ),
-    EMAIL_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(60_000).default(10_000)
+    EMAIL_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(60_000).default(10_000),
+
+    // Cloudflare Stream
+    CLOUDFLARE_STREAM_ENABLED: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .default(false),
+    CLOUDFLARE_ACCOUNT_ID: optionalString,
+    CLOUDFLARE_STREAM_API_TOKEN: optionalString,
+    CLOUDFLARE_STREAM_CUSTOMER_CODE: optionalString.pipe(
+      z
+        .string()
+        .regex(/^[a-z0-9]+$/i, "must be the code from customer-<CODE>.cloudflarestream.com")
+        .optional()
+    ),
+    CLOUDFLARE_STREAM_SIGNING_KEY_ID: optionalString,
+    CLOUDFLARE_STREAM_SIGNING_KEY: optionalString,
+    CLOUDFLARE_STREAM_WEBHOOK_SECRET: optionalString,
+    CLOUDFLARE_STREAM_ALLOWED_ORIGINS: z.preprocess(
+      (value) =>
+        typeof value === "string"
+          ? value
+              .split(",")
+              .map((origin) => origin.trim())
+              .filter(Boolean)
+          : value,
+      z
+        .array(z.string().regex(/^(\*\.)?[a-z0-9.-]+(:\d+)?$/i, "must be hostnames without scheme"))
+        .default([])
+    ),
+    CLOUDFLARE_STREAM_MAX_DURATION_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(36_000)
+      .default(10_800),
+    CLOUDFLARE_STREAM_UPLOAD_EXPIRY_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(120)
+      .max(21_600)
+      .default(1_800),
+    CLOUDFLARE_STREAM_PLAYBACK_TOKEN_TTL_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(60)
+      .max(86_400)
+      .default(7_200),
+    CLOUDFLARE_STREAM_WEBHOOK_TOLERANCE_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(30)
+      .max(3_600)
+      .default(300),
+    CLOUDFLARE_STREAM_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(60_000).default(10_000)
   })
   .superRefine((value, context) => {
+    if (value.NODE_ENV === "production" && value.CLOUDFLARE_STREAM_ENABLED) {
+      const required = [
+        "CLOUDFLARE_ACCOUNT_ID",
+        "CLOUDFLARE_STREAM_API_TOKEN",
+        "CLOUDFLARE_STREAM_CUSTOMER_CODE",
+        "CLOUDFLARE_STREAM_SIGNING_KEY_ID",
+        "CLOUDFLARE_STREAM_SIGNING_KEY",
+        "CLOUDFLARE_STREAM_WEBHOOK_SECRET"
+      ] as const;
+      for (const key of required) {
+        if (!value[key]) {
+          context.addIssue({
+            code: "custom",
+            path: [key],
+            message: `${key} is required when Cloudflare Stream is enabled`
+          });
+        }
+      }
+      if (value.CLOUDFLARE_STREAM_ALLOWED_ORIGINS.length === 0) {
+        context.addIssue({
+          code: "custom",
+          path: ["CLOUDFLARE_STREAM_ALLOWED_ORIGINS"],
+          message: "CLOUDFLARE_STREAM_ALLOWED_ORIGINS is required in production"
+        });
+      }
+    }
     if (value.NODE_ENV === "production" && !value.DATABASE_URL) {
       context.addIssue({
         code: "custom",

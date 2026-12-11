@@ -116,4 +116,42 @@ describe("parseEnvironment", () => {
 
     expect(parsed.EMAIL_NOTIFICATIONS_ENABLED).toBe(true);
   });
+
+  it("rejects enabled production Cloudflare Stream without credentials", () => {
+    expect(() =>
+      parseEnvironment({
+        ...productionBase,
+        CLOUDFLARE_STREAM_ENABLED: "true"
+      })
+    ).toThrow(/CLOUDFLARE_ACCOUNT_ID|CLOUDFLARE_STREAM_SIGNING_KEY|ALLOWED_ORIGINS/);
+  });
+
+  it("accepts complete production Cloudflare Stream settings", () => {
+    const parsed = parseEnvironment({
+      ...productionBase,
+      CLOUDFLARE_STREAM_ENABLED: "true",
+      CLOUDFLARE_ACCOUNT_ID: "account-id",
+      CLOUDFLARE_STREAM_API_TOKEN: "token",
+      CLOUDFLARE_STREAM_CUSTOMER_CODE: "abc123",
+      CLOUDFLARE_STREAM_SIGNING_KEY_ID: "key-id",
+      CLOUDFLARE_STREAM_SIGNING_KEY: "a2V5",
+      CLOUDFLARE_STREAM_WEBHOOK_SECRET: "secret",
+      CLOUDFLARE_STREAM_ALLOWED_ORIGINS: "rayatva.example.com, *.rayatva.example.com"
+    });
+
+    expect(parsed.CLOUDFLARE_STREAM_ALLOWED_ORIGINS).toEqual([
+      "rayatva.example.com",
+      "*.rayatva.example.com"
+    ]);
+    expect(parsed.CLOUDFLARE_STREAM_PLAYBACK_TOKEN_TTL_SECONDS).toBe(7200);
+  });
+
+  it("rejects allowed origins with a scheme and over-long playback tokens", () => {
+    expect(() =>
+      parseEnvironment({ ...productionBase, CLOUDFLARE_STREAM_ALLOWED_ORIGINS: "https://a.com" })
+    ).toThrow(/CLOUDFLARE_STREAM_ALLOWED_ORIGINS/);
+    expect(() =>
+      parseEnvironment({ ...productionBase, CLOUDFLARE_STREAM_PLAYBACK_TOKEN_TTL_SECONDS: "90000" })
+    ).toThrow(/CLOUDFLARE_STREAM_PLAYBACK_TOKEN_TTL_SECONDS/);
+  });
 });
