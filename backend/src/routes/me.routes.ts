@@ -1,6 +1,11 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.middleware.js";
-import { getCourse, getLessonPlayback, listCourses } from "../controllers/me.controller.js";
+import {
+  getCourse,
+  getLessonPlayback,
+  listCourses,
+  updateLessonProgress
+} from "../controllers/me.controller.js";
 
 const router = Router();
 
@@ -10,5 +15,6 @@ router.use(requireAuth);
 router.get("/courses", listCourses);
 router.get("/courses/:courseId", getCourse);
 router.get("/lessons/:lessonId/playback", getLessonPlayback);
+router.patch("/lessons/:lessonId/progress", updateLessonProgress);
 
 export default router;

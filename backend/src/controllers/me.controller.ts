@@ -2,6 +2,8 @@ import type { NextFunction, Request, Response } from "express";
 import { currentUser } from "../middleware/auth.middleware.js";
 import { authorizeLessonPlayback } from "../services/learning/playback.service.js";
 import { getMyCourse, listMyCourses } from "../services/learning/student.service.js";
+import { recordLessonProgress } from "../services/learning/progress.service.js";
+import { progressUpdateSchema } from "../validation/progress.validation.js";
 import { idSchema, parseOrThrow } from "../validation/common.validation.js";
 
 export async function getLessonPlayback(req: Request, res: Response, next: NextFunction) {
@@ -30,6 +32,18 @@ export async function getCourse(req: Request, res: Response, next: NextFunction)
     const courseId = parseOrThrow(idSchema, req.params["courseId"], "Invalid course id");
     res.setHeader("Cache-Control", "no-store, private");
     res.json({ success: true, data: await getMyCourse(currentUser(res), courseId) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateLessonProgress(req: Request, res: Response, next: NextFunction) {
+  try {
+    const lessonId = parseOrThrow(idSchema, req.params["lessonId"], "Invalid lesson id");
+    const update = parseOrThrow(progressUpdateSchema, req.body, "Invalid progress update");
+    const progress = await recordLessonProgress(currentUser(res), lessonId, update);
+    res.setHeader("Cache-Control", "no-store, private");
+    res.json({ success: true, data: progress });
   } catch (error) {
     next(error);
   }
