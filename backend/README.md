@@ -33,8 +33,12 @@ TypeScript/Express REST API for RAYATVA.
 - `GET /api/v1/health` — process liveness
 - `GET /api/v1/health/ready` — database readiness
 - `POST /api/v1/enquiries` — submit a contact enquiry
+- `GET /api/v1/courses`, `GET /api/v1/courses/:slug` — public course catalogue
+- `/api/v1/me/*` — student courses, signed playback and progress (authenticated)
+- `/api/v1/admin/*` — course, enrolment and video management (`ADMIN` role)
+- `POST /api/v1/webhooks/cloudflare-stream` — signed Cloudflare Stream webhook
 
-See `docs/api.md` for request and response contracts.
+See `docs/api.md` (enquiries and health) and `docs/course-api.md` (learning platform) for contracts.
 
 ## Security
 
@@ -95,3 +99,19 @@ npm run notifications:process
 Run this command through a scheduled worker or external job runner. It is not an in-memory queue. Provider failures are retried by the database outbox; provider acceptance is confirmed only by a successful provider response containing a provider message ID.
 
 Reliable delivery remains blocked until the notification migration is applied and database connectivity is available.
+
+## Learning platform
+
+- Architecture, data model, access rules and the payment plan: `docs/learning-platform-architecture.md`
+- Cloudflare Stream setup, uploads, webhooks and signed playback: `docs/cloudflare-stream.md`
+- API reference: `docs/course-api.md`
+
+Authentication (`AUTH_PROVIDER=supabase`, `SUPABASE_URL`, `SUPABASE_JWT_AUDIENCE`) verifies Supabase access tokens through the project JWKS. Roles are stored in the database. Protected routes return `503` until authentication is configured.
+
+Video (`CLOUDFLARE_STREAM_*`) is disabled by default. When `CLOUDFLARE_STREAM_ENABLED=true` in production, the account id, API token, customer code, signing key id and key, webhook secret and allowed origins are required.
+
+The learning tables have **no migration yet**. They need working database connectivity and explicit approval before one is created and applied.
+
+## Testing on Windows
+
+Run the tests from a path with an uppercase drive letter (e.g. `C:\...`). If the working directory is reported as `c:\...`, Vitest can load two copies of itself and every suite fails with `Cannot read properties of undefined (reading 'config')`.
