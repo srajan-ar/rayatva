@@ -1,6 +1,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client.js";
 import { env } from "../config/env.js";
+import { HttpError } from "../errors/http-error.js";
 
 const globalForPrisma = globalThis as unknown as {
   rayatvaPrisma?: PrismaClient;
@@ -39,4 +40,13 @@ export async function disconnectPrisma(): Promise<void> {
   if (globalForPrisma.rayatvaPrisma) {
     await globalForPrisma.rayatvaPrisma.$disconnect();
   }
+}
+
+/** Returns the Prisma client or throws a sanitised 503 when the database is not configured. */
+export function requirePrismaClient(): PrismaClient {
+  const client = getPrismaClient();
+  if (!client) {
+    throw new HttpError(503, "Service is temporarily unavailable");
+  }
+  return client;
 }
