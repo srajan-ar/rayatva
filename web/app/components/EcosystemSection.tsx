@@ -5,7 +5,7 @@ import InfiniteMenu, { type InfiniteMenuItem } from './InfiniteMenu';
 
 const experiences: InfiniteMenuItem[] = [
     {
-        image: 'https://images.unsplash.com/photo-1634942536790-2539db5a9a3b?w=900&q=85&auto=format&fit=crop',
+        image: '/images/ecosystem/brand-identity.jpg',
         title: 'Build a brand that stays.',
         description: 'Brand strategy, identity and business growth — made distinctive.',
     },
@@ -20,7 +20,7 @@ const experiences: InfiniteMenuItem[] = [
         description: 'Practical education and skills for the next opportunity.',
     },
     {
-        image: 'https://images.unsplash.com/photo-1506126613408-acc6c3b5b8e7?w=900&q=85&auto=format&fit=crop',
+        image: '/images/ecosystem/wellbeing.jpg',
         title: 'Make room for wellbeing.',
         description: 'A more considered approach to health, lifestyle and everyday growth.',
     },
