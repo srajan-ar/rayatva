@@ -15,6 +15,7 @@ import { notFoundHandler } from "./middleware/not-found.middleware.js";
 import { errorHandler } from "./middleware/error.middleware.js";
 import { HttpError } from "./errors/http-error.js";
 import { requestIdMiddleware } from "./middleware/request-id.middleware.js";
+import { hasDedicatedLimiter } from "./middleware/rate-limit.middleware.js";
 
 const app = express();
 
@@ -59,6 +60,7 @@ const apiLimiter = rateLimit({
   limit: env.API_RATE_LIMIT_MAX,
   standardHeaders: "draft-8" as const,
   legacyHeaders: false,
+  skip: hasDedicatedLimiter,
   message: {
     success: false,
     message: "Too many requests. Please try again later."

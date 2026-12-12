@@ -75,6 +75,13 @@ Optional:
 - `API_RATE_LIMIT_MAX` — default `100`, range `1–10000`
 - `ENQUIRY_RATE_LIMIT_WINDOW_MS` — default `900000`, range `1000–86400000`
 - `ENQUIRY_RATE_LIMIT_MAX` — default `10`, range `1–500`
+- `AUTHENTICATED_RATE_LIMIT_MAX` — per IP per 15 min on `/me` and `/admin`, default `1000`
+- `PLAYBACK_RATE_LIMIT_MAX` — per user per 15 min, default `60`
+- `PROGRESS_RATE_LIMIT_MAX` — per user per 15 min, default `200`
+- `UPLOAD_RATE_LIMIT_MAX` — per admin per hour, default `30`
+- `WEBHOOK_RATE_LIMIT_MAX` — per IP per minute, default `600`
+
+The general limit applies only to public routes. Authenticated route groups use the limits above, and the per-user limits are keyed by the verified user, so students behind a shared IP do not block each other. Login and sign-up go straight to Supabase Auth: configure its rate limits (and CAPTCHA, if needed) in the Supabase dashboard under Authentication → Rate Limits.
 
 Development and test environments retain local defaults. Production startup rejects missing database settings, localhost frontend origins, and unconfigured proxy trust.
 

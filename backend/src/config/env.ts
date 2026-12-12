@@ -79,6 +79,11 @@ const envSchema = z
       .max(86_400_000)
       .default(900_000),
     ENQUIRY_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(500).default(10),
+    AUTHENTICATED_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(100_000).default(1_000),
+    PLAYBACK_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(10_000).default(60),
+    PROGRESS_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(10_000).default(200),
+    UPLOAD_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(1_000).default(30),
+    WEBHOOK_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(100_000).default(600),
     EMAIL_NOTIFICATIONS_ENABLED: z
       .enum(["true", "false"])
       .transform((value) => value === "true")

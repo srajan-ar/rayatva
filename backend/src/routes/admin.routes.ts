@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth, requireRole } from "../middleware/auth.middleware.js";
+import { authenticatedIpLimiter, uploadLimiter } from "../middleware/rate-limit.middleware.js";
 import { createVideoUpload, deleteVideo, getVideo } from "../controllers/admin-video.controller.js";
 import {
   adminCancelEnrollment,
@@ -15,7 +16,7 @@ import {
 const router = Router();
 
 // Every admin route requires a verified token and the ADMIN role from the database.
-router.use(requireAuth, requireRole("ADMIN"));
+router.use(authenticatedIpLimiter, requireAuth, requireRole("ADMIN"));
 
 router.post("/courses", adminCreateCourse);
 router.get("/courses/:courseId", adminGetCourse);
@@ -26,7 +27,7 @@ router.patch("/lessons/:lessonId", adminUpdateLesson);
 router.post("/courses/:courseId/enrollments", adminGrantEnrollment);
 router.post("/enrollments/:enrollmentId/cancel", adminCancelEnrollment);
 
-router.post("/lessons/:lessonId/video-upload", createVideoUpload);
+router.post("/lessons/:lessonId/video-upload", uploadLimiter, createVideoUpload);
 router.get("/videos/:videoId", getVideo);
 router.delete("/videos/:videoId", deleteVideo);
 
