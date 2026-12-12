@@ -83,7 +83,14 @@ Diagnosed on 2026-12-12:
 - The app always uses TLS for remote databases, with full certificate and hostname verification. It removes URL SSL parameters that would override the CA. `prisma.config.ts` passes the CA to the Prisma schema engine (`sslmode=require&sslcert=<path>&sslaccept=strict`; the path must use forward slashes on Windows).
 - Verified against the real database with the CA: runtime `SELECT 1` works, and `prisma migrate diff --from-config-datasource` works. The `public` schema had no tables.
 
-The migration plan is in `prisma/migrations/`. Applying it requires approval.
+## Migrations (not applied)
+
+- `20261212000000_enquiry_notifications`: enquiry and notification outbox.
+- `20261212000100_learning_platform`: the learning domain.
+- Each migration enables RLS on its tables (no policies) and revokes `anon`/`authenticated` privileges. Supabase's Data API would otherwise let anyone holding the publishable key read tables or insert enrolments. Every new table needs the same treatment; `src/migrations.test.ts` enforces it.
+- Verified locally: both apply cleanly on Postgres (PGlite), produce exactly the Prisma schema, and block the API roles. They have not been applied to Supabase.
+- To apply after approval, with `DIRECT_URL` set to the session pooler and `DATABASE_SSL_CA_FILE` set: `npm run db:migrate:deploy`, then `npx prisma migrate status`.
+- Also recommended: in Supabase → Settings → API, remove `public` from the exposed schemas, because the app does not use the Data API.
 
 ## Known limitations
 
