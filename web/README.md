@@ -21,6 +21,8 @@ Copy `.env.example` to `.env.local`:
 | `/learn` | The student's active courses and progress |
 | `/learn/[courseId]` | Course outline and "continue" link |
 | `/learn/[courseId]/[lessonId]` | Lesson player, outline, previous/next and progress |
+| `/admin/courses` | Course studio (ADMIN role): list and create courses |
+| `/admin/courses/[courseId]` | Edit course details, modules and lessons; resumable video upload direct to Cloudflare (tus); publish; grant access |
 
 The backend makes every access decision. Video plays from short-lived signed Cloudflare Stream HLS URLs through the native `<video>` element (Safari) or `hls.js`.
 
@@ -28,6 +30,5 @@ The backend makes every access decision. Video plays from short-lived signed Clo
 
 - `npm run dev`: development server
 - `npm run build`: production build
-- `npm run lint`: lint (the existing landing and nav components have known lint errors)
-
-No frontend test runner is configured yet.
+- `npm run lint`: lint (6 existing `<img>` warnings remain in the landing pages)
+- `npm test`: Vitest unit tests for the learning helpers in `lib/learning/`

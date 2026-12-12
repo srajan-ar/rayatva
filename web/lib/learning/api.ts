@@ -16,7 +16,7 @@ export class ApiError extends Error {
 }
 
 type RequestOptions = {
-    method?: 'GET' | 'POST' | 'PATCH';
+    method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
     body?: unknown;
     token?: string | null;
     signal?: AbortSignal;
@@ -51,6 +51,11 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         throw new ApiError(response.status, payload?.message || 'Something went wrong. Please try again.');
     }
     return payload?.data as T;
+}
+
+/** Error details for form feedback (validation issues from the API). */
+export function describeError(error: unknown): string {
+    return error instanceof ApiError ? error.message : 'Something went wrong. Please try again.';
 }
 
 export type Price = { amount: number; currency: string } | null;
@@ -149,4 +154,99 @@ export const learningApi = {
             body,
             keepalive,
         }),
+};
+
+// ---------------------------------------------------------------------------
+// Administration (the server enforces the ADMIN role on every call)
+// ---------------------------------------------------------------------------
+
+export type Profile = { id: string; email: string | null; displayName: string | null; role: 'STUDENT' | 'ADMIN' };
+export type ContentStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+export type VideoStatus = 'PENDING_UPLOAD' | 'PROCESSING' | 'READY' | 'FAILED' | 'DELETED';
+
+export type AdminCourseSummary = {
+    id: string;
+    slug: string;
+    title: string;
+    status: ContentStatus;
+    price: Price;
+    publishedAt: string | null;
+    updatedAt: string;
+    moduleCount: number;
+    enrollmentCount: number;
+};
+
+export type AdminLesson = {
+    id: string;
+    title: string;
+    description: string | null;
+    position: number;
+    type: 'VIDEO' | 'RESOURCE';
+    status: ContentStatus;
+    durationSeconds: number | null;
+    activeVideoAsset: { id: string; status: VideoStatus; durationSeconds: number | null } | null;
+    videoAssets: { id: string; status: VideoStatus; errorCode: string | null; createdAt: string }[];
+};
+
+export type AdminCourse = {
+    id: string;
+    slug: string;
+    title: string;
+    shortDescription: string | null;
+    description: string | null;
+    thumbnailUrl: string | null;
+    priceAmount: number | null;
+    currency: string | null;
+    status: ContentStatus;
+    publishedAt: string | null;
+    modules: { id: string; title: string; description: string | null; position: number; lessons: AdminLesson[] }[];
+    _count: { enrollments: number };
+};
+
+export type UploadSession = {
+    videoAssetId: string;
+    method: 'TUS' | 'BASIC';
+    uploadUrl: string;
+    expiresAt: string;
+    maxDurationSeconds: number;
+};
+
+export type AdminVideo = { id: string; status: VideoStatus; errorCode: string | null; durationSeconds: number | null };
+
+export const adminApi = {
+    profile: (token: string, signal?: AbortSignal) => apiRequest<Profile>('/api/v1/me', { token, signal }),
+    courses: (token: string, signal?: AbortSignal) =>
+        apiRequest<AdminCourseSummary[]>('/api/v1/admin/courses', { token, signal }),
+    course: (token: string, courseId: string, signal?: AbortSignal) =>
+        apiRequest<AdminCourse>(`/api/v1/admin/courses/${encodeURIComponent(courseId)}`, { token, signal }),
+    createCourse: (token: string, body: { slug: string; title: string; shortDescription?: string | null }) =>
+        apiRequest<{ id: string }>('/api/v1/admin/courses', { method: 'POST', token, body }),
+    updateCourse: (token: string, courseId: string, body: Record<string, unknown>) =>
+        apiRequest<{ id: string }>(`/api/v1/admin/courses/${encodeURIComponent(courseId)}`, {
+            method: 'PATCH',
+            token,
+            body,
+        }),
+    createModule: (token: string, courseId: string, body: { title: string }) =>
+        apiRequest(`/api/v1/admin/courses/${encodeURIComponent(courseId)}/modules`, { method: 'POST', token, body }),
+    createLesson: (token: string, moduleId: string, body: { title: string; type: 'VIDEO' | 'RESOURCE' }) =>
+        apiRequest(`/api/v1/admin/modules/${encodeURIComponent(moduleId)}/lessons`, { method: 'POST', token, body }),
+    updateLesson: (token: string, lessonId: string, body: Record<string, unknown>) =>
+        apiRequest(`/api/v1/admin/lessons/${encodeURIComponent(lessonId)}`, { method: 'PATCH', token, body }),
+    createUpload: (
+        token: string,
+        lessonId: string,
+        body: { method: 'TUS'; uploadLengthBytes: number; contentType: string; fileName?: string }
+    ) =>
+        apiRequest<UploadSession>(`/api/v1/admin/lessons/${encodeURIComponent(lessonId)}/video-upload`, {
+            method: 'POST',
+            token,
+            body,
+        }),
+    video: (token: string, videoId: string, refresh = false) =>
+        apiRequest<AdminVideo>(`/api/v1/admin/videos/${encodeURIComponent(videoId)}${refresh ? '?refresh=true' : ''}`, {
+            token,
+        }),
+    grantEnrollment: (token: string, courseId: string, body: { email: string; expiresAt?: string | null }) =>
+        apiRequest(`/api/v1/admin/courses/${encodeURIComponent(courseId)}/enrollments`, { method: 'POST', token, body }),
 };

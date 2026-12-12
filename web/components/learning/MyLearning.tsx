@@ -1,6 +1,7 @@
 'use client';
 
-import { learningApi } from '@/lib/learning/api';
+import Link from 'next/link';
+import { adminApi, learningApi } from '@/lib/learning/api';
 import { signOut } from '@/lib/learning/use-session';
 import { useAuthedData } from '@/lib/learning/use-authed-data';
 import CourseCard from './CourseCard';
@@ -9,6 +10,8 @@ import { ghostButtonClass, LoadingPanel, StatePanel } from './StatePanel';
 
 export default function MyLearning() {
     const { session, state, reload } = useAuthedData('my-courses', (token, signal) => learningApi.myCourses(token, signal));
+    const profile = useAuthedData('profile', (token, signal) => adminApi.profile(token, signal));
+    const isAdmin = profile.state.status === 'ready' && profile.state.data.role === 'ADMIN';
 
     return (
         <SessionGate session={session}>
@@ -16,9 +19,16 @@ export default function MyLearning() {
                 <p className="text-[10px] uppercase tracking-[0.32em] text-white/45">
                     {session.status === 'signed-in' ? session.session.user.email : ''}
                 </p>
-                <button type="button" className={ghostButtonClass} onClick={() => void signOut()}>
-                    Sign out
-                </button>
+                <div className="flex flex-wrap gap-3">
+                    {isAdmin ? (
+                        <Link href="/admin/courses" className={ghostButtonClass}>
+                            Course studio
+                        </Link>
+                    ) : null}
+                    <button type="button" className={ghostButtonClass} onClick={() => void signOut()}>
+                        Sign out
+                    </button>
+                </div>
             </div>
 
             {state.status === 'loading' || state.status === 'idle' ? <LoadingPanel label="Loading your courses" /> : null}
