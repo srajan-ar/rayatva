@@ -70,6 +70,15 @@ async function main() {
   );
   info("App role attributes", `superuser=${attrs?.super} bypassrls=${attrs?.bypassrls}`);
 
+  const [schemaPriv] = await query(
+    `select has_schema_privilege(current_user, 'public', 'CREATE') as can_create,
+            has_schema_privilege(current_user, 'public', 'USAGE') as can_use`
+  );
+  check(
+    schemaPriv?.can_create === true && schemaPriv?.can_use === true,
+    "App role can create and use tables in schema public"
+  );
+
   const roles = await query(
     `select rolname::text as name from pg_roles where rolname in ('anon','authenticated')`
   );
