@@ -107,7 +107,7 @@ export default function ContactPage() {
                             THE FIRST MOVE IS YOURS / 01
                         </p>
 
-                        <h1 className="text-[clamp(4rem,11.5vw,11.5rem)] font-semibold uppercase leading-[0.76] tracking-[-0.095em]">
+                        <h1 className="text-[clamp(4rem,11.5vw,11.5rem)] font-semibold uppercase leading-[0.76] tracking-[-0.075em]">
                             <span className="block text-white">Let&apos;s</span>
                             <span className="block text-white/25">make</span>
                             <span className="block text-[#f15a24]">contact<span className="text-white/80">.</span></span>

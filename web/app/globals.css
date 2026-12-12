@@ -126,6 +126,11 @@
   html {
     @apply font-sans;
     }
+  /* Plus Jakarta Sans has a narrow word space (0.175em); the tightly tracked
+     display headings need a little extra so words do not run together. */
+  h1, h2, h3 {
+    word-spacing: 0.08em;
+    }
 }
 
 
