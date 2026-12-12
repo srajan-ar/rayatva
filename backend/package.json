@@ -15,6 +15,7 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "notifications:process": "tsx src/scripts/process-notifications.ts",
     "videos:sync": "tsx src/scripts/sync-videos.ts",
+    "e2e:real": "tsx src/scripts/e2e-real.ts",
     "db:validate": "prisma validate",
     "db:check": "tsx src/scripts/db-check.ts",
     "db:set-password": "node scripts/set-db-password.mjs",
