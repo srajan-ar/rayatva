@@ -1,5 +1,6 @@
 
 import Link from "next/link";
+import Image from 'next/image';
 import AboutCarousel from "./AboutCarousel";
 
 export default function AboutPage() {
@@ -50,7 +51,9 @@ export default function AboutPage() {
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-5">
                             {/* IMAGE 01 */}
                             <div className="group relative h-64 overflow-hidden rounded-xl sm:h-72">
-                                <img
+                                <Image
+                                    fill
+                                    sizes="(min-width: 640px) 33vw, 100vw"
                                     src="https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=900&q=85"
                                     alt="Sunlight across an open landscape"
                                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
@@ -65,7 +68,9 @@ export default function AboutPage() {
 
                             {/* IMAGE 02 */}
                             <div className="group relative h-64 overflow-hidden rounded-xl sm:h-72">
-                                <img
+                                <Image
+                                    fill
+                                    sizes="(min-width: 640px) 33vw, 100vw"
                                     src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=900&q=85"
                                     alt="Creative work and technology"
                                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
@@ -80,7 +85,9 @@ export default function AboutPage() {
 
                             {/* IMAGE 03 */}
                             <div className="group relative h-64 overflow-hidden rounded-xl sm:h-72">
-                                <img
+                                <Image
+                                    fill
+                                    sizes="(min-width: 640px) 33vw, 100vw"
                                     src="https://images.unsplash.com/photo-1519681393784-d120267933ba?w=900&q=85"
                                     alt="Mountain landscape beneath a starry sky"
                                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"

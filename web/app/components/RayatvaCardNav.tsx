@@ -542,7 +542,12 @@ const CardNav = ({
 
                     {logo && (
                         <LinkComponent href={logoHref} className={LOGO} aria-label={logoAlt}>
-                            {typeof logo === 'string' ? <img src={logo} alt="" draggable={false} /> : logo}
+                            {typeof logo === 'string' ? (
+                                // eslint-disable-next-line @next/next/no-img-element -- generic logo prop sized by CSS; small local asset
+                                <img src={logo} alt="" draggable={false} />
+                            ) : (
+                                logo
+                            )}
                         </LinkComponent>
                     )}
 

@@ -313,6 +313,7 @@ const Card = ({ item, round, compact }: { item: CarouselEntry; round: boolean; c
   const text = Boolean(title || description);
   return (
     <div className={round ? CARD_ROUND : CARD}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- reusable component accepting arbitrary image sources */}
       {image && <img className={IMAGE} src={image} alt={alt} draggable={false} decoding="async" />}
       {image && text && <span className={round ? SCRIM_ROUND : SCRIM} />}
       {mark && <span className={image ? ICON_IMAGE : ICON}>{mark}</span>}

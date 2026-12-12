@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import NextImage from 'next/image';
 import TechText from "./TechText";
 import { Renderer, Program, Mesh, Triangle, Plane, Texture, RenderTarget } from 'ogl';
 
@@ -1749,11 +1750,12 @@ function LandingSection() {
                     <div className="relative mx-auto w-full max-w-[560px] lg:ml-auto">
                         <div className="absolute -inset-4 rounded-[2px] border border-white/[0.08]" />
                         <div className="relative aspect-[4/5] max-h-[620px] overflow-hidden bg-[#171411]">
-                            <img
+                            <NextImage
+                                fill
+                                sizes="(min-width: 1024px) 45vw, 100vw"
                                 src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1400&q=85&auto=format&fit=crop"
                                 alt="Sculptural modern architecture reaching upward"
                                 className="h-full w-full object-cover object-center opacity-80"
-                                loading="lazy"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-[#080808]/80 via-transparent to-[#080808]/10" />
                             <div className="absolute inset-0 bg-[#F15A24]/[0.08] mix-blend-color" />
