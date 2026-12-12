@@ -362,7 +362,6 @@ export default function Carousel({
   const counterRef = useRef<HTMLSpanElement>(null);
   const engineRef = useRef<Engine | null>(null);
   const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
   const ratio = clamp(aspectRatio, 0.3, 4);
   const maxWidth =
     typeof baseWidth === 'number' && round && frame ? 20 + (baseWidth - 20) * Math.min(1, 1 / ratio) : baseWidth;
@@ -397,7 +396,11 @@ export default function Carousel({
     shade: theme === 'light' ? 0.3 : 0.6
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  // Keep the latest values for the engine without writing refs during render.
+  useIsomorphicLayoutEffect(() => {
+    settingsRef.current = settings;
+    onChangeRef.current = onChange;
+  });
 
   useEffect(() => {
     const root = rootRef.current;

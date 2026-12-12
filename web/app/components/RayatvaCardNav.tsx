@@ -261,7 +261,6 @@ const CardNav = ({
         speed: clamp(speed, 0.2, 3)
     };
     const settingsRef = useRef(settings);
-    settingsRef.current = settings;
 
     const palette = THEMES[theme] ?? THEMES.dark;
     const vars: Record<string, string> = {
@@ -288,7 +287,14 @@ const CardNav = ({
         onOpenChange?.(next);
     };
     const setOpenRef = useRef(setOpen);
-    setOpenRef.current = setOpen;
+    // Keep the latest values for the animation engine without writing refs during render.
+    useLayoutEffect(() => {
+        settingsRef.current = settings;
+        setOpenRef.current = setOpen;
+    });
+
+    // Keep the panel mounted from the moment it opens until the close animation ends.
+    if (open && !shown) setShown(true);
 
     useEffect(() => {
         const panel = panelRef.current;
@@ -385,7 +391,6 @@ const CardNav = ({
     }, [items.length, hasCta, narrow]);
 
     useLayoutEffect(() => {
-        if (open) setShown(true);
         engineRef.current?.refresh();
         engineRef.current?.wake();
     }, [open]);
