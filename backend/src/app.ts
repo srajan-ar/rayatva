@@ -5,6 +5,7 @@ import rateLimit from "express-rate-limit";
 import { pinoHttp } from "pino-http";
 
 import { env } from "./config/env.js";
+import { httpLoggerOptions } from "./config/logger.js";
 import healthRoutes from "./routes/health.routes.js";
 import enquiryRoutes from "./routes/enquiry.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
@@ -26,11 +27,7 @@ app.use(helmet());
 app.use(requestIdMiddleware);
 
 if (env.NODE_ENV !== "test") {
-  app.use(
-    pinoHttp({
-      genReqId: (req) => req.headers["x-request-id"]?.toString() || "unknown"
-    })
-  );
+  app.use(pinoHttp(httpLoggerOptions));
 }
 
 app.use(
