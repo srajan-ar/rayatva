@@ -16,6 +16,8 @@
     "notifications:process": "tsx src/scripts/process-notifications.ts",
     "videos:sync": "tsx src/scripts/sync-videos.ts",
     "db:validate": "prisma validate",
+    "db:check": "tsx src/scripts/db-check.ts",
+    "db:set-password": "node scripts/set-db-password.mjs",
     "lint": "eslint src",
     "format": "prettier --write \"src/**/*.ts\" \"*.config.ts\" \"*.json\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"*.config.ts\" \"*.json\"",
