@@ -49,11 +49,17 @@ jobs:
       - name: Validate Prisma schema
         run: npm run db:validate
 
+      - name: Generate Prisma client
+        run: npm run db:generate
+
       - name: Build
         run: npm run build
 
       - name: Test
         run: npm test
+
+      - name: Integration test (local Postgres via PGlite, real migrations)
+        run: npm run test:integration
 
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
