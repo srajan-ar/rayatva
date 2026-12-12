@@ -24,3 +24,11 @@ export class InvalidAccessTokenError extends Error {
     this.name = "InvalidAccessTokenError";
   }
 }
+
+/** The identity provider (e.g. its key endpoint) could not be reached. */
+export class AuthUnavailableError extends Error {
+  constructor() {
+    super("Authentication service unavailable");
+    this.name = "AuthUnavailableError";
+  }
+}

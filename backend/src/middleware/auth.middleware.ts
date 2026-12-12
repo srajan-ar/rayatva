@@ -3,6 +3,7 @@ import { HttpError } from "../errors/http-error.js";
 import { getAccessTokenVerifier } from "../services/auth/supabase-token.verifier.js";
 import { resolveUser } from "../services/auth/user.service.js";
 import {
+  AuthUnavailableError,
   InvalidAccessTokenError,
   type AuthenticatedUser,
   type UserRole
@@ -41,6 +42,10 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     if (error instanceof InvalidAccessTokenError) {
       res.setHeader("WWW-Authenticate", 'Bearer error="invalid_token"');
       next(new HttpError(401, "Authentication required"));
+      return;
+    }
+    if (error instanceof AuthUnavailableError) {
+      next(new HttpError(503, "Authentication is temporarily unavailable"));
       return;
     }
     next(

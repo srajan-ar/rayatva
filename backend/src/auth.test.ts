@@ -1,6 +1,6 @@
 import express from "express";
 import request from "supertest";
-import { generateKeyPair, SignJWT, type CryptoKey } from "jose";
+import { errors, generateKeyPair, SignJWT, type CryptoKey } from "jose";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./services/auth/user.service.js", () => ({ resolveUser: vi.fn() }));
@@ -13,7 +13,7 @@ vi.mock("./services/auth/supabase-token.verifier.js", async (importOriginal) => 
 import { requireAuth, requireRole } from "./middleware/auth.middleware.js";
 import { errorHandler } from "./middleware/error.middleware.js";
 import { HttpError } from "./errors/http-error.js";
-import { InvalidAccessTokenError } from "./services/auth/auth.types.js";
+import { AuthUnavailableError, InvalidAccessTokenError } from "./services/auth/auth.types.js";
 import {
   getAccessTokenVerifier,
   SupabaseTokenVerifier
@@ -34,7 +34,7 @@ function signToken(
   claims: Record<string, unknown> = {},
   options: { issuer?: string; audience?: string; expiresIn?: string } = {}
 ) {
-  return new SignJWT({ email: "student@example.com", ...claims })
+  return new SignJWT({ email: "Student@Example.com", role: "authenticated", ...claims })
     .setProtectedHeader({ alg: "ES256" })
     .setSubject("auth-user-1")
     .setIssuer(options.issuer ?? ISSUER)
@@ -60,15 +60,34 @@ describe("SupabaseTokenVerifier", () => {
     });
   });
 
-  it("ignores role claims in the token", async () => {
-    const identity = await makeVerifier().verify(await signToken({ role: "ADMIN" }));
+  it("tolerates small clock skew on expiry", async () => {
+    await expect(
+      makeVerifier().verify(await signToken({}, { expiresIn: "-10s" }))
+    ).resolves.toMatchObject({
+      authUserId: "auth-user-1"
+    });
+  });
+
+  it.each([
+    ["service_role", { role: "service_role" }],
+    ["anon", { role: "anon" }],
+    ["missing role", { role: undefined }],
+    ["custom ADMIN", { role: "ADMIN" }]
+  ])("rejects tokens whose role claim is %s", async (_label, claims) => {
+    await expect(makeVerifier().verify(await signToken(claims))).rejects.toBeInstanceOf(
+      InvalidAccessTokenError
+    );
+  });
+
+  it("never exposes a role from the token", async () => {
+    const identity = await makeVerifier().verify(await signToken());
     expect(identity).not.toHaveProperty("role");
   });
 
   it.each([
     ["wrong issuer", { issuer: "https://evil.example.com/auth/v1" }],
     ["wrong audience", { audience: "anon" }],
-    ["expired", { expiresIn: "-1m" }]
+    ["expired beyond the clock tolerance", { expiresIn: "-1m" }]
   ])("rejects a token with %s", async (_label, options) => {
     await expect(makeVerifier().verify(await signToken({}, options))).rejects.toBeInstanceOf(
       InvalidAccessTokenError
@@ -103,6 +122,36 @@ describe("SupabaseTokenVerifier", () => {
       .sign(new TextEncoder().encode("x".repeat(32)));
     await expect(makeVerifier().verify(hs)).rejects.toBeInstanceOf(InvalidAccessTokenError);
     await expect(makeVerifier().verify("not.a.jwt")).rejects.toBeInstanceOf(
+      InvalidAccessTokenError
+    );
+  });
+});
+
+describe("SupabaseTokenVerifier key source failures", () => {
+  function verifierWith(keySource: () => Promise<CryptoKey>) {
+    return new SupabaseTokenVerifier({
+      supabaseUrl: SUPABASE_URL,
+      audience: "authenticated",
+      keySource
+    });
+  }
+
+  it.each([
+    ["JWKS timeout", () => new errors.JWKSTimeout()],
+    ["JWKS non-200 response", () => new errors.JOSEError("Expected 200 OK")],
+    ["network failure", () => new TypeError("fetch failed")]
+  ])("reports %s as unavailable, not as a bad token", async (_label, makeError) => {
+    const verifier = verifierWith(async () => {
+      throw makeError();
+    });
+    await expect(verifier.verify(await signToken())).rejects.toBeInstanceOf(AuthUnavailableError);
+  });
+
+  it("treats an unknown key id as an invalid token", async () => {
+    const verifier = verifierWith(async () => {
+      throw new errors.JWKSNoMatchingKey();
+    });
+    await expect(verifier.verify(await signToken())).rejects.toBeInstanceOf(
       InvalidAccessTokenError
     );
   });
@@ -174,6 +223,13 @@ describe("requireAuth / requireRole", () => {
     mockedResolveUser.mockResolvedValue({ id: "user-2", authUserId: "auth-2", role: "ADMIN" });
     const response = await request(app).get("/admin").set("Authorization", "Bearer good");
     expect(response.status).toBe(200);
+  });
+
+  it("returns 503 when the identity provider is unreachable", async () => {
+    verify.mockRejectedValue(new AuthUnavailableError());
+    const response = await request(app).get("/student").set("Authorization", "Bearer good");
+    expect(response.status).toBe(503);
+    expect(mockedResolveUser).not.toHaveBeenCalled();
   });
 
   it("returns 503 when the user store is unavailable", async () => {

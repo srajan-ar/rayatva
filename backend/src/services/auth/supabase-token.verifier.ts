@@ -1,6 +1,7 @@
-import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
+import { createRemoteJWKSet, errors, jwtVerify, type JWTVerifyGetKey } from "jose";
 import { env } from "../../config/env.js";
 import {
+  AuthUnavailableError,
   InvalidAccessTokenError,
   type AccessTokenVerifier,
   type AuthIdentity
@@ -30,30 +31,45 @@ export class SupabaseTokenVerifier implements AccessTokenVerifier {
   }
 
   async verify(token: string): Promise<AuthIdentity> {
+    let payload;
     try {
-      const { payload } = await jwtVerify(token, this.keySource, {
+      ({ payload } = await jwtVerify(token, this.keySource, {
         issuer: this.issuer,
         audience: this.config.audience,
         algorithms: ["ES256", "RS256", "EdDSA"],
-        requiredClaims: ["sub", "exp"]
-      });
+        requiredClaims: ["sub", "exp"],
+        clockTolerance: 30
+      }));
+    } catch (error) {
+      throw isKeySourceFailure(error) ? new AuthUnavailableError() : new InvalidAccessTokenError();
+    }
 
-      if (typeof payload.sub !== "string" || payload.sub.length === 0 || payload.sub.length > 255) {
-        throw new InvalidAccessTokenError();
-      }
-      // Anonymous Supabase sessions are not accounts and cannot hold entitlements.
-      if (payload["is_anonymous"] === true) {
-        throw new InvalidAccessTokenError();
-      }
-
-      return {
-        authUserId: payload.sub,
-        email: typeof payload["email"] === "string" ? payload["email"].slice(0, 254) : null
-      };
-    } catch {
+    if (typeof payload.sub !== "string" || payload.sub.length === 0 || payload.sub.length > 255) {
       throw new InvalidAccessTokenError();
     }
+    // Only signed-in user sessions: anonymous sessions cannot hold entitlements.
+    if (payload["role"] !== "authenticated" || payload["is_anonymous"] === true) {
+      throw new InvalidAccessTokenError();
+    }
+
+    return {
+      authUserId: payload.sub,
+      email:
+        typeof payload["email"] === "string" && payload["email"].length > 0
+          ? payload["email"].slice(0, 254).toLowerCase()
+          : null
+    };
   }
+}
+
+/** JWKS endpoint unreachable or broken: a service problem, not a bad token. */
+function isKeySourceFailure(error: unknown): boolean {
+  if (error instanceof errors.JWKSTimeout || error instanceof errors.JWKSInvalid) return true;
+  // jose reports a non-200 or unparseable JWKS response as the base JOSEError;
+  // token problems (expired, bad signature, unknown kid, wrong claims) use subclasses.
+  if (error instanceof errors.JOSEError) return error.constructor === errors.JOSEError;
+  // Network failures from fetch are not JOSE errors.
+  return true;
 }
 
 let cachedVerifier: AccessTokenVerifier | null = null;
