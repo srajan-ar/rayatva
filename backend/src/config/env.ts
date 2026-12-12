@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { z } from "zod";
+import { isSupabaseHost } from "../database/ssl.js";
 
 const optionalString = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
@@ -53,6 +54,9 @@ const envSchema = z
           }
         }, "DIRECT_URL must be a valid PostgreSQL URL")
     ),
+    /** CA for verifying the database server certificate (Supabase uses a private root CA). */
+    DATABASE_SSL_CA_FILE: optionalString,
+    DATABASE_SSL_CA: optionalString,
     TRUST_PROXY: z
       .preprocess(
         (value) => {
@@ -186,6 +190,18 @@ const envSchema = z
           message: "CLOUDFLARE_STREAM_ALLOWED_ORIGINS is required in production"
         });
       }
+    }
+    if (
+      value.NODE_ENV === "production" &&
+      isSupabaseHost(value.DATABASE_URL) &&
+      !value.DATABASE_SSL_CA_FILE &&
+      !value.DATABASE_SSL_CA
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["DATABASE_SSL_CA_FILE"],
+        message: "DATABASE_SSL_CA_FILE or DATABASE_SSL_CA is required for Supabase in production"
+      });
     }
     if (value.NODE_ENV === "production" && !value.DATABASE_URL) {
       context.addIssue({

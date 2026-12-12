@@ -74,17 +74,16 @@ When a provider is chosen:
 4. Handle refunds and chargebacks by setting the status to `REFUNDED` or `CANCELLED`.
 5. Never activate an enrolment from a frontend "payment succeeded" callback.
 
-## Database status
+## Database connection
 
-The schema is validated and the Prisma client is generated. **No migration has been created or applied.** Supabase connectivity is still unresolved: TLS verification fails with `SELF_SIGNED_CERT_IN_CHAIN` on the session pooler, and the direct host fails DNS resolution.
+Diagnosed on 2026-12-12:
 
-All database code is unit-tested with mocks only. Nothing has been verified against a real database.
+- **Session pooler** (`aws-*.pooler.supabase.com:5432`): the server certificate chains to the private *Supabase Root 2021 CA*, which is not in the system trust store. That caused `SELF_SIGNED_CERT_IN_CHAIN`. The fix is to trust that CA explicitly. It is committed at `certs/supabase-prod-ca-2021.crt`, SHA-256 `80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA`, which matches the root the server presents. Set `DATABASE_SSL_CA_FILE` (or `DATABASE_SSL_CA` with the PEM inline).
+- **Direct host** (`db.<ref>.supabase.co`) is IPv6-only unless the IPv4 add-on is enabled. On IPv4-only networks it fails with `ENOTFOUND`. Use the session pooler URL for `DIRECT_URL` (Supabase's recommendation for persistent servers).
+- The app always uses TLS for remote databases, with full certificate and hostname verification. It removes URL SSL parameters that would override the CA. `prisma.config.ts` passes the CA to the Prisma schema engine (`sslmode=require&sslcert=<path>&sslaccept=strict`; the path must use forward slashes on Windows).
+- Verified against the real database with the CA: runtime `SELECT 1` works, and `prisma migrate diff --from-config-datasource` works. The `public` schema had no tables.
 
-Migration plan, once connectivity is fixed and approved:
-
-1. Run `npm run db:migrate -- --create-only --name learning_platform` against a non-production database and review the SQL.
-2. Apply it with `npm run db:migrate:deploy` to staging, then production.
-3. Promote the first administrator by setting `User.role = 'ADMIN'` after they sign in once.
+The migration plan is in `prisma/migrations/`. Applying it requires approval.
 
 ## Known limitations
 
