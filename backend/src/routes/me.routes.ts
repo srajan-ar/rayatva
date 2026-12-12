@@ -8,6 +8,7 @@ import {
 import {
   getCourse,
   getLessonPlayback,
+  getProfile,
   listCourses,
   updateLessonProgress
 } from "../controllers/me.controller.js";
@@ -17,6 +18,7 @@ const router = Router();
 // Student identity always comes from the verified token, never from the request.
 router.use(authenticatedIpLimiter, requireAuth);
 
+router.get("/", getProfile);
 router.get("/courses", listCourses);
 router.get("/courses/:courseId", getCourse);
 router.get("/lessons/:lessonId/playback", playbackLimiter, getLessonPlayback);

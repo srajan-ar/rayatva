@@ -6,6 +6,7 @@ import {
   createModule,
   getCourseForAdmin,
   grantEnrollment,
+  listCoursesForAdmin,
   updateCourse,
   updateLesson
 } from "../services/learning/course.service.js";
@@ -33,6 +34,8 @@ function handler(action: (req: Request) => Promise<unknown>, status = 200): Requ
 
 const param = (req: Request, name: string) =>
   parseOrThrow(idSchema, req.params[name], `Invalid ${name}`);
+
+export const adminListCourses = handler(() => listCoursesForAdmin());
 
 export const adminCreateCourse = handler(
   (req) => createCourse(parseOrThrow(createCourseSchema, req.body, "Invalid course")),

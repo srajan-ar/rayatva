@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { currentUser } from "../middleware/auth.middleware.js";
 import { authorizeLessonPlayback } from "../services/learning/playback.service.js";
-import { getMyCourse, listMyCourses } from "../services/learning/student.service.js";
+import { getMyCourse, getMyProfile, listMyCourses } from "../services/learning/student.service.js";
 import { recordLessonProgress } from "../services/learning/progress.service.js";
 import { progressUpdateSchema } from "../validation/progress.validation.js";
 import { idSchema, parseOrThrow } from "../validation/common.validation.js";
@@ -44,6 +44,15 @@ export async function updateLessonProgress(req: Request, res: Response, next: Ne
     const progress = await recordLessonProgress(currentUser(res), lessonId, update);
     res.setHeader("Cache-Control", "no-store, private");
     res.json({ success: true, data: progress });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getProfile(_req: Request, res: Response, next: NextFunction) {
+  try {
+    res.setHeader("Cache-Control", "no-store, private");
+    res.json({ success: true, data: await getMyProfile(currentUser(res)) });
   } catch (error) {
     next(error);
   }

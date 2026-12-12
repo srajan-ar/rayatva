@@ -370,3 +370,45 @@ describe("student courses", () => {
     expect(response.status).toBe(404);
   });
 });
+
+describe("profile and admin course list", () => {
+  it("returns the caller's own profile including role", async () => {
+    (db as Record<string, Record<string, Mocked>>).user.findUnique = vi.fn().mockResolvedValue({
+      id: "student1",
+      email: "s@example.com",
+      displayName: null,
+      role: "STUDENT"
+    });
+    const response = await request(app).get("/api/v1/me").set("Authorization", tokenFor(student));
+    expect(response.status).toBe(200);
+    expect(response.body.data.role).toBe("STUDENT");
+    expect(db.user.findUnique.mock.calls[0][0].where).toEqual({ id: "student1" });
+  });
+
+  it("lists all courses, including drafts, for administrators only", async () => {
+    db.course.findMany.mockResolvedValue([
+      {
+        id: "c1",
+        slug: "video-editing",
+        title: "Video Editing",
+        status: "DRAFT",
+        priceAmount: null,
+        currency: null,
+        publishedAt: null,
+        updatedAt: new Date(),
+        _count: { modules: 2, enrollments: 0 }
+      }
+    ]);
+    const asStudent = await request(app)
+      .get("/api/v1/admin/courses")
+      .set("Authorization", tokenFor(student));
+    expect(asStudent.status).toBe(403);
+
+    const response = await request(app)
+      .get("/api/v1/admin/courses")
+      .set("Authorization", tokenFor(admin));
+    expect(response.status).toBe(200);
+    expect(response.body.data[0]).toMatchObject({ status: "DRAFT", moduleCount: 2, price: null });
+    expect(db.course.findMany.mock.calls[0][0].where).toBeUndefined();
+  });
+});

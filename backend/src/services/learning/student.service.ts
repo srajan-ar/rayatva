@@ -5,6 +5,19 @@ import { toPrice } from "./course.service.js";
 import { runQuery } from "./db.js";
 import { isEnrollmentActive } from "./entitlement.js";
 
+/** The signed-in user's own profile; the role tells the UI which areas to show. */
+export async function getMyProfile(user: AuthenticatedUser) {
+  const prisma = requirePrismaClient();
+  const profile = await runQuery(() =>
+    prisma.user.findUnique({
+      where: { id: user.id },
+      select: { id: true, email: true, displayName: true, role: true }
+    })
+  );
+  if (!profile) throw new HttpError(404, "User not found");
+  return profile;
+}
+
 /** Courses the user can currently access, with completion counts. */
 export async function listMyCourses(user: AuthenticatedUser) {
   const prisma = requirePrismaClient();

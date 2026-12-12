@@ -102,6 +102,32 @@ export async function getPublishedCourseBySlug(slug: string) {
 // Administration
 // ---------------------------------------------------------------------------
 
+export async function listCoursesForAdmin() {
+  const prisma = requirePrismaClient();
+  const courses = await runQuery(() =>
+    prisma.course.findMany({
+      orderBy: [{ updatedAt: "desc" }],
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        status: true,
+        priceAmount: true,
+        currency: true,
+        publishedAt: true,
+        updatedAt: true,
+        _count: { select: { modules: true, enrollments: true } }
+      }
+    })
+  );
+  return courses.map(({ priceAmount, currency, _count, ...course }) => ({
+    ...course,
+    price: toPrice(priceAmount, currency),
+    moduleCount: _count.modules,
+    enrollmentCount: _count.enrollments
+  }));
+}
+
 export async function createCourse(input: CreateCourseInput) {
   const prisma = requirePrismaClient();
   return runQuery(
