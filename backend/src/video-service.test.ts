@@ -46,6 +46,8 @@ function details(overrides: Partial<ProviderVideoDetails> = {}): ProviderVideoDe
     durationSeconds: 300,
     thumbnailUrl: null,
     requireSignedUrls: true,
+    allowedOrigins: ["rayatva.com"],
+    playbackProtected: true,
     errorCode: null,
     ...overrides
   };
@@ -335,7 +337,9 @@ describe("confirmAndApplyProviderStatus", () => {
   it("enforces signed playback before accepting an unprotected ready video", async () => {
     prismaWithoutAsset();
     provider.requireSignedPlayback.mockResolvedValue(undefined);
-    await confirmAndApplyProviderStatus(details({ requireSignedUrls: false }));
+    await confirmAndApplyProviderStatus(
+      details({ requireSignedUrls: false, playbackProtected: false })
+    );
     expect(provider.requireSignedPlayback).toHaveBeenCalledWith(UID);
   });
 
@@ -346,9 +350,16 @@ describe("confirmAndApplyProviderStatus", () => {
       new VideoProviderError("PROVIDER_ERROR", true, 500)
     );
     await expect(
-      confirmAndApplyProviderStatus(details({ requireSignedUrls: false }))
+      confirmAndApplyProviderStatus(details({ requireSignedUrls: false, playbackProtected: false }))
     ).rejects.toMatchObject({ statusCode: 502 });
     expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it("enforces protection when signed URLs are on but origins are missing", async () => {
+    prismaWithoutAsset();
+    provider.requireSignedPlayback.mockResolvedValue(undefined);
+    await confirmAndApplyProviderStatus(details({ allowedOrigins: [], playbackProtected: false }));
+    expect(provider.requireSignedPlayback).toHaveBeenCalledWith(UID);
   });
 
   it("skips enforcement for already protected videos", async () => {

@@ -125,6 +125,8 @@ describe("POST /api/v1/webhooks/cloudflare-stream", () => {
       durationSeconds: 61,
       thumbnailUrl: null,
       requireSignedUrls: true,
+      allowedOrigins: [],
+      playbackProtected: true,
       errorCode: null
     };
     provider.getVideo.mockResolvedValue(confirmed);

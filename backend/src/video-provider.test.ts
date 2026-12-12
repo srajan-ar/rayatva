@@ -112,8 +112,10 @@ describe("CloudflareStreamProvider.createDirectUpload", () => {
     expect(headers["Upload-Length"]).toBe("500000000");
     expect(headers["Upload-Metadata"]).toContain("requiresignedurls");
     expect(headers["Upload-Metadata"]).toContain(
-      `maxdurationseconds ${Buffer.from("3600").toString("base64")}`
+      `maxDurationSeconds ${Buffer.from("3600").toString("base64")}`
     );
+    // Undocumented tus wire format: origins are enforced through the edit API instead.
+    expect(headers["Upload-Metadata"]).not.toContain("allowedorigins");
     expect(headers["Upload-Metadata"]).toContain(
       `expiry ${Buffer.from("2026-12-11T12:30:00Z").toString("base64")}`
     );
@@ -233,7 +235,8 @@ describe("CloudflareStreamProvider video management", () => {
           status: { state: "ready" },
           duration: 125.6,
           thumbnail: "https://example.com/thumb.jpg",
-          requireSignedURLs: true
+          requireSignedURLs: true,
+          allowedOrigins: ["rayatva.com"]
         }
       })
     );
@@ -247,8 +250,27 @@ describe("CloudflareStreamProvider video management", () => {
       durationSeconds: 126,
       thumbnailUrl: "https://example.com/thumb.jpg",
       requireSignedUrls: true,
+      allowedOrigins: ["rayatva.com"],
+      playbackProtected: true,
       errorCode: null
     });
+  });
+
+  it("reports playback as unprotected when a configured origin is missing", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse(200, {
+        success: true,
+        result: {
+          uid: UID,
+          readyToStream: true,
+          status: { state: "ready" },
+          requireSignedURLs: true,
+          allowedOrigins: []
+        }
+      })
+    );
+    const details = await makeProvider(fetchMock as unknown as typeof fetch).getVideo(UID);
+    expect(details?.playbackProtected).toBe(false);
   });
 
   it("returns null for unknown videos", async () => {

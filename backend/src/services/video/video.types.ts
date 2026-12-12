@@ -36,6 +36,9 @@ export interface ProviderVideoDetails {
   durationSeconds: number | null;
   thumbnailUrl: string | null;
   requireSignedUrls: boolean;
+  allowedOrigins: string[];
+  /** Signed URLs required and every configured playback origin applied. */
+  playbackProtected: boolean;
   errorCode: string | null;
 }
 

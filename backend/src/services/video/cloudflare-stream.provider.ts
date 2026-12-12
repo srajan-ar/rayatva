@@ -54,7 +54,8 @@ export const cloudflareVideoSchema = z
       .optional(),
     duration: z.number().nullable().optional(),
     thumbnail: z.string().nullable().optional(),
-    requireSignedURLs: z.boolean().nullable().optional()
+    requireSignedURLs: z.boolean().nullable().optional(),
+    allowedOrigins: z.array(z.string()).nullable().optional()
   })
   .passthrough();
 
@@ -68,7 +69,10 @@ const directUploadResultSchema = z
   .passthrough();
 
 /** Maps a Cloudflare video object to the provider-neutral representation. */
-export function mapCloudflareVideo(video: CloudflareVideo): ProviderVideoDetails {
+export function mapCloudflareVideo(
+  video: CloudflareVideo,
+  requiredOrigins: string[] = []
+): ProviderVideoDetails {
   const rawState = video.status?.state ?? null;
   const readyToStream = video.readyToStream === true;
 
@@ -103,6 +107,10 @@ export function mapCloudflareVideo(video: CloudflareVideo): ProviderVideoDetails
     durationSeconds: duration === null ? null : Math.round(duration),
     thumbnailUrl: video.thumbnail || null,
     requireSignedUrls: video.requireSignedURLs === true,
+    allowedOrigins: video.allowedOrigins ?? [],
+    playbackProtected:
+      video.requireSignedURLs === true &&
+      requiredOrigins.every((origin) => (video.allowedOrigins ?? []).includes(origin)),
     errorCode: video.status?.errorReasonCode || video.status?.errReasonCode || null
   };
 }
@@ -232,12 +240,12 @@ export class CloudflareStreamProvider implements VideoProviderClient {
     }
 
     const metadata = [
-      `maxdurationseconds ${encodeTusMetadataValue(String(input.maxDurationSeconds))}`,
+      // Key casing follows Cloudflare's direct creator upload example.
+      `maxDurationSeconds ${encodeTusMetadataValue(String(input.maxDurationSeconds))}`,
       `expiry ${encodeTusMetadataValue(input.expiresAt.toISOString().replace(/\.\d{3}Z$/, "Z"))}`,
       "requiresignedurls",
-      ...(this.config.allowedOrigins.length
-        ? [`allowedorigins ${encodeTusMetadataValue(this.config.allowedOrigins.join(","))}`]
-        : []),
+      // allowedorigins is omitted: its tus wire format is undocumented. Origins and
+      // signed URLs are enforced through the edit API before the video is marked READY.
       ...(input.metadata["name"] ? [`name ${encodeTusMetadataValue(input.metadata["name"])}`] : [])
     ].join(",");
 
@@ -280,7 +288,7 @@ export class CloudflareStreamProvider implements VideoProviderClient {
     if (!parsed.success) {
       throw new VideoProviderError("INVALID_RESPONSE", true);
     }
-    return mapCloudflareVideo(parsed.data);
+    return mapCloudflareVideo(parsed.data, this.config.allowedOrigins);
   }
 
   async requireSignedPlayback(providerVideoId: string): Promise<void> {

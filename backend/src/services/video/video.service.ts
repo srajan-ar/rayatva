@@ -241,12 +241,12 @@ export async function applyProviderVideoStatus(
 }
 
 /**
- * Applies provider status, first making sure a ready video cannot be played
- * without a signed token. A ready video whose protection cannot be confirmed
- * is not marked READY.
+ * Applies provider status, first making sure a ready video requires a signed
+ * token and is limited to the configured origins. A ready video whose
+ * protection cannot be applied is not marked READY.
  */
 export async function confirmAndApplyProviderStatus(details: ProviderVideoDetails) {
-  if (details.state === "ready" && !details.requireSignedUrls) {
+  if (details.state === "ready" && !details.playbackProtected) {
     try {
       await requireVideoProvider().requireSignedPlayback(details.providerVideoId);
     } catch (error) {
