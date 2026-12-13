@@ -41,8 +41,9 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      # Route types such as LayoutProps are generated into .next/ by Next.js.
       - name: Type check
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: Build
         run: npm run build
