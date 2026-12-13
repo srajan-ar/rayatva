@@ -26,6 +26,9 @@ function migrationUrl(): string | undefined {
   );
   url.searchParams.set("sslcert", caPath);
   url.searchParams.set("sslaccept", "strict");
+  // The first connection through the Supabase pooler after a pause can exceed
+  // the engine's 5 s default and surface as a misleading P1001.
+  if (!url.searchParams.has("connect_timeout")) url.searchParams.set("connect_timeout", "30");
   return url.toString();
 }
 
