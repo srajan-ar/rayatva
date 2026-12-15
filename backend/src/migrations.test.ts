@@ -66,6 +66,35 @@ describe("database migrations", () => {
     }
   });
 
+  it("remove Supabase's default grants to the Data API roles before creating tables", () => {
+    const first = migrations[0].sql;
+    const defaults = first.indexOf("ALTER DEFAULT PRIVILEGES");
+    expect(defaults).toBeGreaterThan(-1);
+    expect(defaults).toBeLessThan(first.indexOf("CREATE TABLE"));
+    for (const role of ["anon", "authenticated"]) {
+      for (const kind of ["TABLES", "SEQUENCES", "FUNCTIONS"]) {
+        expect(first).toContain(
+          `ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON ${kind} FROM ${role};`
+        );
+      }
+    }
+  });
+
+  // Functions are executable by PUBLIC (which includes anon) through a global
+  // Postgres default that a per-schema rule cannot remove, so every function a
+  // migration creates must revoke that explicitly.
+  it.each(migrations)("$name revokes EXECUTE on any function it creates", ({ sql }) => {
+    const created = [...sql.matchAll(/CREATE (?:OR REPLACE )?FUNCTION\s+([^\s(]+)/gi)].map(
+      (match) => match[1]
+    );
+    for (const fn of created) {
+      const escaped = fn.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      expect(sql).toMatch(
+        new RegExp(`REVOKE (ALL|EXECUTE) ON FUNCTION ${escaped}[^;]*FROM PUBLIC`, "i")
+      );
+    }
+  });
+
   it("keep the learning migration independent of the enquiry tables", () => {
     const learning = migrations[1].sql;
     expect(learning).not.toMatch(/"Enquiry"|"NotificationOutbox"/);

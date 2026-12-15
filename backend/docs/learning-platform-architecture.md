@@ -87,7 +87,7 @@ Diagnosed on 2026-12-12:
 
 - `20261212000000_enquiry_notifications`: enquiry and notification outbox.
 - `20261212000100_learning_platform`: the learning domain.
-- Each migration enables RLS on its tables (no policies) and revokes `anon`/`authenticated` privileges. Supabase's Data API would otherwise let anyone holding the publishable key read tables or insert enrolments. Every new table needs the same treatment; `src/migrations.test.ts` enforces it.
+- Migration 1 first removes Supabase's default grants of future tables and sequences in `public` to `anon`/`authenticated` (for the role that runs migrations). Each migration then enables RLS on its tables (no policies) and explicitly revokes `anon`/`authenticated` privileges. Functions are executable by `PUBLIC` through a global Postgres default, so any future function in `public` must revoke EXECUTE explicitly (enforced by `src/migrations.test.ts`). Supabase's Data API would otherwise let anyone holding the publishable key read tables or insert enrolments. Every new table needs the same treatment; `src/migrations.test.ts` enforces it.
 - Verified locally: both apply cleanly on Postgres (PGlite), produce exactly the Prisma schema, and block the API roles. They have not been applied to Supabase.
 - To apply after approval, with `DIRECT_URL` set to the session pooler and `DATABASE_SSL_CA_FILE` set: `npm run db:migrate:deploy`, then `npx prisma migrate status`.
 - Also recommended: in Supabase → Settings → API, remove `public` from the exposed schemas, because the app does not use the Data API.

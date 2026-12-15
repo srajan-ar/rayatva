@@ -22,6 +22,9 @@ function check(ok: boolean, label: string, detail = "") {
   if (!ok) failures += 1;
   console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail ? ` — ${detail}` : ""}`);
 }
+function warn(label: string, detail = "") {
+  console.log(`WARN  ${label}${detail ? ` — ${detail}` : ""}`);
+}
 function info(label: string, value: string) {
   console.log(`INFO  ${label}: ${value}`);
 }
@@ -107,6 +110,24 @@ async function main() {
       where d.defaclnamespace = 'public'::regnamespace and d.defaclobjtype = 'r' and a.grantee <> 0`
   );
   info("Default grants on new public tables", String(defaults[0]?.grantees || "(none)"));
+
+  if (roles.length > 0) {
+    // Would a table created later by this role be granted to the Data API roles automatically?
+    const [future] = await query(`
+      select exists (
+        select 1 from pg_default_acl d, aclexplode(d.defaclacl) a
+         where d.defaclrole = (select oid from pg_roles where rolname = current_user)
+           and d.defaclnamespace in (0, 'public'::regnamespace)
+           and d.defaclobjtype = 'r'
+           and a.grantee in (select oid from pg_roles where rolname in ('anon', 'authenticated'))
+      ) as exposed`);
+    const label = `Future tables created by ${who.role} are not auto-granted to anon/authenticated`;
+    if (future?.exposed && !tables.includes("Enquiry")) {
+      warn(label, "currently they are; migration 1 removes these default grants");
+    } else {
+      check(future?.exposed === false, label);
+    }
+  }
 
   for (const table of [...ENQUIRY_TABLES, ...LEARNING_TABLES, "_prisma_migrations"].filter((t) =>
     tables.includes(t)

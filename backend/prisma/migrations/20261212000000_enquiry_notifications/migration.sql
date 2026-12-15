@@ -1,6 +1,30 @@
 -- CreateSchema
 CREATE SCHEMA IF NOT EXISTS "public";
 
+-- Security: Supabase's default privileges for the role that runs migrations
+-- grant ALL on every new table in public to anon and authenticated (the Data
+-- API roles). Remove those defaults so a table or sequence added by a later
+-- migration is never exposed by accident. Affects only objects created later
+-- by this role; existing objects are not changed. (Functions are executable by
+-- PUBLIC through a global Postgres default that a per-schema rule cannot
+-- remove; migrations that create functions must revoke EXECUTE explicitly,
+-- which src/migrations.test.ts enforces.) Guarded so it also runs on plain
+-- Postgres.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM authenticated;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM authenticated;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM authenticated;
+  END IF;
+END
+$$;
+
 -- CreateEnum
 CREATE TYPE "EnquiryService" AS ENUM ('DIGITAL_MARKETING', 'WEB_DEVELOPMENT', 'SOCIAL_MEDIA', 'INFLUENCER_MARKETING', 'BRAND_MARKETING', 'BUSINESS_WEBSITE');
 

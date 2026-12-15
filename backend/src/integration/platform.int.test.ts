@@ -456,4 +456,24 @@ describe("learning platform on real Postgres", () => {
     ).rejects.toThrow(/permission denied/);
     await sql.query("reset role");
   });
+
+  it("does not expose tables or sequences created later by the migration role", async () => {
+    // Supabase's default privileges (simulated in global setup) would grant these to the API roles.
+    await sql.query(`create table "FutureProbe" (id serial primary key)`);
+    try {
+      const { rows } = await sql.query(`
+        select has_table_privilege('anon', '"FutureProbe"', 'SELECT') as anon_table,
+               has_table_privilege('authenticated', '"FutureProbe"', 'INSERT') as auth_table,
+               has_sequence_privilege('anon', '"FutureProbe_id_seq"', 'USAGE') as anon_seq,
+               has_sequence_privilege('authenticated', '"FutureProbe_id_seq"', 'USAGE') as auth_seq`);
+      expect(rows[0]).toEqual({
+        anon_table: false,
+        auth_table: false,
+        anon_seq: false,
+        auth_seq: false
+      });
+    } finally {
+      await sql.query(`drop table "FutureProbe"`);
+    }
+  });
 });
